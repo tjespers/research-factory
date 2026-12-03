@@ -6,14 +6,15 @@ type: research-package
 status: seed
 ---
 
-# Research Package — Handover / State
+# Research package — handover
 
-> **What this is:** the resume point for this research deliverable. If you are a fresh session
-> picking this up, read this file first, then `research-brief.md`, `deliverable-spec.md`, and
-> `reports/dossier.md`, and proceed at **Phase C** below.
+> **What this is:** the resume point for this package. A fresh session reads this file first, then
+> `research-brief.md` and `deliverable-spec.md`, and picks up wherever the run ledger and the log
+> say it stopped.
 >
-> **Method:** this package follows the `research-package` skill of the research-factory plugin.
-> The dossier and the assembled deliverable live in `reports/`.
+> **Method:** the `research-package` skill of the research-factory plugin. Runs are strictly
+> sequential, each dossier is filed verbatim in `reports/` and folded forward into the prompts
+> that have not run yet.
 
 ## Original request
 
@@ -22,36 +23,46 @@ status: seed
 ## Decisions locked in Phase A
 
 - **Mission:** `<one sentence>`
-- **Scope / breadth:** <IN: … / OUT: …>
-- **Coverage:** <which categories, traditions, or dimensions are in play>
+- **Reader and baseline:** <who reads it, and what they already run>
+- **Scope:** <IN: … / OUT: …>
 - **Verification bar:** <what must be sourced to a primary origin; misconceptions to correct>
+- **Run plan:** <how many runs and why; see research-brief.md>
 - **Output shape:** <see `deliverable-spec.md`>
 
-## Phase B — how the research is / was run
+## Run ledger
 
-- **Engine:** claude.ai research mode (research never runs from Claude Code)
-- **Prompt used:** <path under `prompts/`>
-- **Output format required:** Markdown (plain text/file — NOT PDF or Word).
-- **Status:** `PENDING` — brief not yet run
-  <!-- On completion: RECEIVED — dossier saved to reports/dossier.md on YYYY-MM-DD -->
+<!-- One row per research run. State: drafted, ready, run, filed. A re-run adds a row (NNNa, NNNb)
+     and keeps both dossiers. Research never runs from Claude Code. -->
 
-## To resume at Phase C (assembly) — works in a cold session
+| Run | Prompt | Dossier | Feeds | State |
+| --- | --- | --- | --- | --- |
+| 001 | `prompts/brief-001-<slug>.md` | `reports/dossier-001-<slug>.md` | | drafted |
 
-1. Read this file, `research-brief.md`, `deliverable-spec.md`, and `reports/dossier.md`.
-2. Assemble the dossier into the structure defined by `deliverable-spec.md`. Do **not** keep the
-   dossier's native report shape — fill the scaffold. This is the whole point.
-3. Use **plain headings** (avoid `/` and `&`) so every ToC anchor resolves.
-4. If you curate items out, **say which and why** — no silent cuts.
-5. Run the acceptance checklist in `deliverable-spec.md` as a **hard gate**: tick each box
-   `[x]` there with one line of evidence, or mark it FAILING and loop back to assembly.
-6. Write the final `.md` to `reports/`; strip the checklist and guidance comments from it, and
-   flip its frontmatter from `status: draft` to `status: final`.
-7. Run `research-gate <this folder>` until it passes, then set `status: done` here and in the
-   README.
+## What each run changed
+
+<!-- Filled in when a dossier is folded forward: what it established, and what that changed in the
+     prompts still to run (questions repointed, rewritten or dropped). -->
+
+## Question-to-section map
+
+<!-- Which core questions feed which deliverable sections, and from which dossier. Provisional
+     until assembly, which turns it into the coverage map and flags thin sections. -->
+
+## Contradictions log
+
+<!-- APPEND-ONLY. Never edit an entry in place; add beneath it, dated. One entry per disagreement
+     between dossiers, or between a dossier and the subject's own documentation: what each side
+     says, which sections depend on it, and the verification task it became. A dossier that
+     contradicts an earlier dossier goes first: the fold-forward carried something wrong. -->
+
+## Verification tasks
+
+<!-- Load-bearing claims that reached a dossier through an intermediary, census questions, and
+     contradictions. Each: the claim, why it is in doubt, the sections that depend on it. -->
 
 ## Log
 
 <!-- Append-only. One line per session: what happened, what's next. This is how a cold session
      learns what the last one was thinking. -->
 
-- {{DATE}} — package scaffolded.
+- {{DATE}}: package scaffolded.

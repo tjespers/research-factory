@@ -29,32 +29,37 @@ fresh session can pick up where the last one stopped.
 
 ```mermaid
 flowchart TD
-  A["Phase A: shape<br/>brief + spec + handover on disk"] --> B["Phase B: research<br/>prompt run on claude.ai"]
-  B --> C["Phase C: assemble<br/>fill the spec's scaffold"]
-  C --> D{"Phase D: gate<br/>checklist + research-gate"}
-  D -->|fail| C
+  A["Phase A: shape<br/>brief, spec, run plan on disk"] --> B["Phase B: research<br/>runs on claude.ai, one at a time"]
+  B -->|"fold each dossier forward"| B
+  B --> C1["Phase C, session 1: verify<br/>from source, throwaway"]
+  C1 --> C2["Phase C, session 2: assemble<br/>cold, in plan mode"]
+  C2 --> D{"Phase D: gate<br/>checklist + research-gate"}
+  D -->|fail| C2
   D -->|pass| E[Done]
 ```
 
 ## Three rules that make this the same factory everywhere
 
-1. **The brief and the spec stay apart.** `research-brief.md` says what to find out and goes to the
-   research engine. `deliverable-spec.md` says how the result must look and is never shown to the
-   engine. Folding the layout into the research question makes the engine typeset instead of
-   research.
-2. **Research runs on claude.ai, never from Claude Code.** Claude Code writes the prompt, the
-   requester runs it in claude.ai research mode, and Claude Code assembles what comes back. Do not
+1. **The brief and the spec stay apart.** `research-brief.md` says what to find out, and the run
+   prompts carry it to the research engine. `deliverable-spec.md` says how the result must look and
+   is never shown to the engine. Folding the layout into the research question makes the engine
+   typeset instead of research.
+2. **Research runs on claude.ai, never from Claude Code.** Claude Code writes the prompts, the
+   requester runs them in claude.ai research mode, and Claude Code assembles what comes back. Do not
    start a deep-research workflow or a long WebSearch/WebFetch sweep from this session; one research
    sweep from Claude Code has used a whole Max plan allowance in under an hour. A few targeted
    fetches of pages you already know, to fill a gap during assembly, are fine. Ask before anything
    broader.
-3. **Every load-bearing claim carries an evidence marker, and nothing ships past the gate.** See
-   *Evidence markers* and *Phase D* below.
+3. **Every load-bearing claim carries its evidence, and nothing ships past the gate.** See
+   *Evidence* and *Phase D* below.
 
 One more rule applies to everything written here: **no numeric length targets.** Specify what each
 section must cover and let the length follow. A word count invites padding a thin section and
 compressing a rich one, and both are the same mistake. Descriptive counts ("the last run produced
 about 30 pages") are fine; prescriptive ones are not.
+
+The factory has no opinion on version control. A package is a folder of files, and how the
+project keeps them (git, a synced drive, nothing) is the project's business.
 
 ## The package
 
@@ -71,15 +76,19 @@ enabled in this session: say so rather than recreating the files by hand.
 
 ```text
 research/YYYY-MM-DD-slug/
-├── README.md              what this is, why, goals, non-goals, status
-├── handover.md            resume state: read first in a cold session
-├── research-brief.md      what to find out (goes to the engine)
-├── deliverable-spec.md    how the output must look (never goes to the engine)
-├── prompts/               prompts the requester pastes into claude.ai, NNN-<what>.md
-├── sources/links.md       seed material the requester brought
+├── README.md                   what this is, why, goals, non-goals, status
+├── handover.md                 resume state, run ledger, contradictions: read first
+├── research-brief.md           what to find out: the master copy the prompts are made from
+├── deliverable-spec.md         how the output must look (never goes to the engine)
+├── prompts/
+│   ├── brief-NNN-<slug>.md     one claude.ai research run each
+│   └── session-NNN-<slug>.md   one Claude Code session each (verification, assembly)
+├── sources/links.md            seed material the requester brought
+├── experiments/                optional: questions settled by running something
 └── reports/
-    ├── dossier.md         the research output, filed verbatim
-    └── <deliverable>.md   the assembled document
+    ├── dossier-NNN-<slug>.md   one per run, filed verbatim, numbered after its prompt
+    ├── verification-notes.md   Phase C session 1; outranks every dossier
+    └── <deliverable>.md        the assembled document
 ```
 
 Keep `status` in the README frontmatter honest: `seed`, `briefing`, `researching`, `assembling`,
@@ -98,7 +107,8 @@ they said. Reflect a first draft of the brief in two to four sentences so they c
 form. Offer a recommended answer where you can.
 
 - **Mission**: the one-sentence outcome. What question is really being answered?
-- **Audience and purpose**: who reads this, how expert, what decision or action it feeds.
+- **Audience and purpose**: who reads this, how expert, what they already know and use, and what
+  decision or action it feeds. What the reader already runs is the comparison baseline.
 - **Scope**: what is in and what is out. Unbounded scope is the most common cause of a bloated report.
 - **Core questions**: numbered. Vague questions produce vague findings, and the gate checks each one.
 - **Verification bar**: what must trace to a primary source, what may stay directional, which
@@ -107,34 +117,85 @@ form. Offer a recommended answer where you can.
   "accept".
 
 **A3. Settle the deliverable spec.** Start from the skeleton at
-`${CLAUDE_SKILL_DIR}/assets/scaffold-skeleton.md`: bracketed slots, a repeating-unit block, a
-footnote convention, and an acceptance checklist. Adapt it: rename sections, define the repeating
-unit's fields, keep only the diagrams that earn a place. A fully adapted example is at
-`${CLAUDE_SKILL_DIR}/assets/example-field-guide.md`, and its matching brief is at
+`${CLAUDE_SKILL_DIR}/assets/scaffold-skeleton.md`: bracketed slots, a repeating-unit block, the
+evidence convention, the closing sections and an acceptance checklist. Adapt it: rename sections,
+define the repeating unit's fields, keep only the diagrams that earn a place. A fully adapted example
+is at `${CLAUDE_SKILL_DIR}/assets/example-field-guide.md`, and its matching brief is at
 `${CLAUDE_SKILL_DIR}/references/example-brief.md`. Use that pair as the quality bar. The checklist
 at the bottom of the spec becomes the Phase D gate, so make sure it checks what the requester cares
 about.
 
-**A4. Write it down.** Fill `README.md` first (what, why, goals, non-goals, in the requester's own
-framing), then `research-brief.md`, `deliverable-spec.md`, and the *Decisions* section of
-`handover.md`. Set the README status to `briefing`. Tell the requester the folder path.
+**A4. Split the research into runs.** Group the core questions by what depends on what, and give each
+group its own run, ground truth first: identity, versions and mechanics before practice, practice
+before quality and scale. A narrow question needs one run. A book-length guide needs four or more
+(see `${CLAUDE_SKILL_DIR}/references/framework-deep-dive.md`). Record the plan as a table in
+`research-brief.md`: run, what it covers, which deliverable sections it feeds. That mapping is
+provisional, because each run rewrites the next.
 
-## Phase B: hand the research to claude.ai
+While splitting, route three kinds of question away from the runs:
+
+- **Census questions do not belong in a run.** Anything that needs a count across public
+  repositories (how many projects do X, the median size of Y) is beyond the engine, which has no
+  authenticated code search. Tell the engine to state the absence rather than approximate it, and
+  put the question on the verification list for Phase C, which has a clone and `gh`.
+- **Questions settled by running something go to an experiment.** See *Experiments* below.
+- **Brief a run you expect to be thin as a thin run.** Tell the engine to expect little and that the
+  questions are written to make an empty finding easy to state precisely. A run that expects to find
+  little reports absences crisply; a run that expects to find much pads.
+
+**A5. Write it down.** Fill `README.md` first (what, why, goals, non-goals, in the requester's own
+framing), then `research-brief.md`, `deliverable-spec.md`, and the *Decisions* and *Run ledger*
+sections of `handover.md`. Set the README status to `briefing`. Tell the requester the folder path.
+
+## Phase B: the research runs
 
 Restate the deliverable structure and the acceptance checklist in a few lines first. It catches a
 misframed task before anyone spends a research run on it.
 
-Write the prompt to `prompts/001-<what>.md`, with this frontmatter and the prompt itself in one
-fenced block so it pastes cleanly:
+### Runs are strictly sequential
+
+Runs are not parallel-safe, in any package, for any run. Each one feeds the next:
+
+```text
+for each run, in order:
+    1. the requester pastes prompts/brief-NNN-<slug>.md into claude.ai research mode
+    2. the whole response is saved, unedited, to reports/dossier-NNN-<slug>.md
+       before any work is done on it
+    3. read it in full, log what it changed, and rewrite every remaining prompt
+       with an "assumed known" block carrying what it established
+    4. only then run the next prompt
+```
+
+Step 3 is the highest-leverage habit in the process and the most expensive one to skip.
+
+> **How we know.** On the OpenSpec guide (Aug 2026), run 001 found that a major version had replaced
+> the framework's whole command model, which invalidated the central question of run 002 as written.
+> Run in parallel, run 002 would have been paid for and wasted. On Spec Kit, run 001 showed that one
+> of run 002's questions assumed a mechanism that no longer existed.
+
+### Writing a run prompt
+
+One file per run, `prompts/brief-NNN-<slug>.md`. Its dossier takes the same number. Claude Code
+sessions get their own series, `session-NNN-<slug>.md`, and produce no dossier.
 
 ```yaml
 ---
+run: "001"
 target: claude.ai research mode
 date: YYYY-MM-DD
-purpose: one line
-result: PENDING            # becomes the path the output landed in
+feeds: the deliverable sections this run feeds
+state: drafted       # drafted, then ready (folded forward), run, filed
+output: reports/dossier-001-<slug>.md
 ---
 ```
+
+Under the frontmatter, the file has two parts:
+
+- **Operator notes**, outside the fence, for the requester: when to run it ("not before 001 is
+  filed"), where to save the response, and after a fold-forward, what changed in this prompt and why.
+- **The prompt**, in one fenced block so it pastes cleanly. Nothing else goes inside the fence.
+  Filing conventions, file names, run order and anything else addressed to the operator cost
+  research tokens, confuse the engine about its task, and get read as applying only to that run.
 
 The prompt is the brief made self-contained. The engine cannot read this repository, so the fence
 carries its own context: the situation, the reader, what earlier runs established. Never write "as
@@ -144,8 +205,12 @@ described in the brief". Near the end, inside the fence, it states the **return 
    text. This is about how the bytes arrive, never about how the deliverable is laid out.
 2. **Raw material, not a finished document.** Say that structure is handled separately. Without
    this, the engine writes a polished report smoothed over exactly the gaps you needed to see.
-3. **Every claim attributed**, at whatever confidence tiers the brief uses, with tiers never mixed
-   inside one paragraph or bullet.
+3. **Every claim tagged with exactly one tier**, never mixed inside one paragraph or bullet:
+   `[DOCUMENTED]` (first-party, with URL), `[OBSERVED]` (third-party or real use, with URL and the
+   kind of source), `[OBSERVED — absence]` (searched for and not found; say where you looked), and
+   `[EXTRAPOLATED]` (reasoned, naming what it reasons from). Ask for the absence tier by name:
+   "I looked and found nothing" is a different claim from "I reasoned about this", and it is the one
+   a young subject produces most.
 4. **What could not be read**: books, paywalled papers, anything behind a login. A claim sourced
    from a review of a book is weaker than one sourced from the book, and only the engine knows which
    it did.
@@ -156,17 +221,71 @@ described in the brief". Near the end, inside the fence, it states the **return 
 Two more earn a place in most prompts: **absence is a finding** (say so, or a thin question comes
 back padded with plausible advice), and **the strongest case against** each mainstream position.
 
-Nothing addressed to the operator goes inside the fence: filing conventions, file names, commit
-rules, run order. They cost research tokens and confuse the engine about its task. Put them in the
-prose outside the fence or in `handover.md`.
+### Three standing guards, in every prompt
 
-Then stop. Tell the requester the prompt's path, and ask them to paste the full result into
-`reports/dossier.md` without editing it. Set the README status to `researching` and record the run
-in `handover.md`. A follow-up run gets its own prompt file (`002-…`), and its result is appended to
-`dossier.md` under a heading that names the prompt.
+1. **Name collision.** Check whether the subject's name is shared by an unrelated product, and name
+   the official domains and repositories explicitly, not only the project name. Ask the engine to
+   flag a source about a namesake rather than cite it.
+2. **Cut lines, dated and evidenced.** When the subject has versions, the first run establishes
+   every release that reworked a surface. Later prompts carry them as a table with dates, one row per
+   surface. A prose rule ("it was reworked at least once") is not enough: require a *sources against
+   the cut lines* table in every dossier, listing each third-party source with its date and which
+   side of each line it falls on. A rule the engine must produce output for can be checked; one it
+   must merely obey cannot.
+3. **Which way each source leans.** Label every source by the direction of its interest on each
+   dimension, not only by its kind. A maintainer's own talk or blog post is vendor-adjacent evidence,
+   not independent corroboration.
+
+> **How we know.** On Spec Kit, run 003 carried the staleness rule verbatim and still let a source
+> from before a cut line drive a live conclusion, because the wording had drifted to "reworked at
+> least once" with no dates. The interest guard produced that package's sharpest finding: the
+> framework's cost was measured by sceptics and its benefits asserted by vendors.
+
+### Folding a dossier forward
+
+After each dossier is filed and read, rewrite every remaining prompt:
+
+- Add an **assumed known** block inside the fence: the facts, versions, numbers and open questions
+  the run established. Phrase it as permission, "this is established, go past it", never as
+  closure ("this is settled"). An enriched prompt goes deeper on what it aims at and misses the
+  peripheral findings an unaimed run stumbles into, so leave the door open.
+- Repoint or rewrite any question the dossier showed to be wrong as written.
+- Update the operator notes outside the fence with what changed, and set `state: ready`.
+- Add a row to *What each run changed* in `handover.md`.
+
+### Re-running
+
+These apply to any repeated run of any prompt.
+
+- **A re-run is deliberate.** Re-run when new information invalidates a prompt already in flight, or
+  when a run comes back visibly thin. Budget for it as a choice.
+- **Keep both dossiers.** File them `dossier-NNNa-…` and `dossier-NNNb-…` and treat both as
+  authoritative at assembly. Neither is reliably a superset of the other.
+
+> **How we know.** The OpenSpec guide ran one prompt twice, once as written and once enriched. The
+> enriched run gained depth on its target and lost six issues, a set of machine-readable signals and
+> a whole community-tooling ecosystem. Both dossiers were needed at assembly.
+
+### Contradictions
+
+Log them; do not average them. Every disagreement between dossiers, or between a dossier and the
+subject's own documentation, goes into the append-only *Contradictions* log in `handover.md`, dated,
+with the deliverable sections that depend on it, and onto the verification list. Never edit an entry
+in place; add beneath it. A dossier that contradicts an earlier dossier gets priority, because it
+means the fold-forward carried something wrong. If verification cannot settle a contradiction, the
+deliverable carries both readings and says the question is open.
+
+Do not try to predict contradictions in advance. On Spec Kit two were forecast and both landed, and
+seven more arrived that nobody foresaw. Writing each one down as it appears is what does the work.
+
+### Filing a dossier
+
+Tell the requester the prompt's path and where to save the response. Once it is saved, set the
+prompt's `state: filed`, add it to the run ledger in `handover.md`, and set the README status to
+`researching`.
 
 The dossier is evidence. Do not reformat or tidy it, and keep it out of any formatter or linter the
-repository runs.
+project runs. Count its tier tags rather than trusting its own description of its mix.
 
 ## Phase C: assemble
 

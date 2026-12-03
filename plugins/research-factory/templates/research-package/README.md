@@ -39,7 +39,7 @@ tags: []
 | Phase | State | Notes |
 |---|---|---|
 | A — Brief & spec shaped | ☐ | |
-| B — Research run | ☐ | engine: claude.ai research mode |
+| B — Research runs | ☐ | claude.ai research mode, one at a time |
 | C — Deliverable assembled | ☐ | |
 | D — Acceptance checklist passed | ☐ | |
 
@@ -50,11 +50,11 @@ Full resume state lives in [handover.md](handover.md) — read that first in a c
 | File | What it is |
 |---|---|
 | [handover.md](handover.md) | Resume state. Read first. |
-| [research-brief.md](research-brief.md) | What to find out. Fed to the research engine. |
+| [research-brief.md](research-brief.md) | What to find out. The master copy the run prompts are made from. |
 | [deliverable-spec.md](deliverable-spec.md) | How the output must look. Never shown to the engine. |
-| [prompts/](prompts/) | Pasteable prompts for claude.ai / Claude Code web. |
+| [prompts/](prompts/) | `brief-NNN` prompts for claude.ai runs, `session-NNN` prompts for Claude Code sessions. |
 | [sources/links.md](sources/links.md) | Seed material and sources gathered along the way. |
-| [reports/](reports/) | `dossier.md` (raw research) and the assembled deliverable. |
+| [reports/](reports/) | `dossier-NNN-*.md` (raw research, one per run) and the assembled deliverable. |
 
 ## Related
 
