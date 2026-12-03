@@ -1,0 +1,216 @@
+#!/usr/bin/env bash
+# Refuse to call a research package finished until it is.
+#
+#   research-gate <package-folder | slug>
+#
+# A slug is looked up in the packages folder (research/ at the git root, or $RESEARCH_ROOT).
+# Exit 0 when every check passes, 1 when any fails, 2 on usage errors.
+#
+# What it refuses, and why:
+#   - {{PLACEHOLDERS}} left from the template, anywhere in the package's own files.
+#   - <!-- guidance comments --> left in a deliverable.
+#   - A deliverable whose frontmatter still says status: draft. A fluent, complete-looking draft
+#     is the likelier way to ship something unfinished, so "final" has to be set on purpose.
+#   - An acceptance checklist left in the deliverable instead of stripped.
+#   - research-package: no dossier in reports/, no prompt in prompts/, a prompt whose result is
+#     still PENDING, or an acceptance checklist in deliverable-spec.md with an unticked box or a
+#     FAILING item.
+#   - digest: sources/links.md or the digest's footnotes still holding the template's example row.
+#
+# What it cannot check: whether each core question is answered well. The checklist item that says
+# so has to be ticked by whoever ran the checklist; this script checks that it was.
+#
+# Needs bash, git, grep, sed and awk. No other dependencies.
+
+set -euo pipefail
+
+usage() { echo "usage: research-gate <package-folder | slug>" >&2; exit 2; }
+[ $# -eq 1 ] || usage
+
+ARG="${1%/}"
+if [ -d "$ARG" ]; then
+  PKG="$(cd "$ARG" && pwd)"
+else
+  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  ROOT_SETTING="${RESEARCH_ROOT:-research}"
+  case "$ROOT_SETTING" in
+    /*) PACKAGES="$ROOT_SETTING" ;;
+    *)  [ -n "$REPO_ROOT" ] || { echo "error: no folder '$ARG', and not inside a git repository" >&2; exit 2; }
+        PACKAGES="${REPO_ROOT}/${ROOT_SETTING}" ;;
+  esac
+  PKG="${PACKAGES}/$(basename "$ARG")"
+  [ -d "$PKG" ] || { echo "error: no package folder '$ARG' (looked in ${PACKAGES}/)" >&2; exit 2; }
+fi
+
+SLUG="$(basename "$PKG")"
+[ -f "${PKG}/README.md" ] || { echo "error: ${PKG} has no README.md; is it a research package?" >&2; exit 2; }
+
+FAILS=0
+CHECKS=0
+fail() { echo "gate: $*" >&2; FAILS=$((FAILS + 1)); }
+pass() { CHECKS=$((CHECKS + 1)); }
+rel() { printf '%s' "${1#"$PKG"/}"; }
+
+# The value of a key in the first YAML frontmatter block, with quotes and a trailing # comment removed.
+field() {
+  awk -v key="$2" '
+    NR == 1 && $0 == "---" { inblock = 1; next }
+    inblock && $0 == "---" { exit }
+    inblock {
+      pos = index($0, ":"); if (pos == 0) next
+      k = substr($0, 1, pos - 1); v = substr($0, pos + 1)
+      sub(/[ \t]+#.*$/, "", v)
+      gsub(/^[ \t]+|[ \t]+$/, "", k); gsub(/^[ \t]+|[ \t]+$/, "", v)
+      gsub(/^["'"'"']|["'"'"']$/, "", v)
+      if (k == key) { print v; exit }
+    }' "$1"
+}
+
+TYPE="$(field "${PKG}/README.md" type)"
+if [ -z "$TYPE" ]; then
+  if [ -f "${PKG}/research-brief.md" ]; then TYPE="research-package"; else TYPE="digest"; fi
+fi
+case "$TYPE" in
+  research-package|digest) ;;
+  *) echo "error: README.md declares type '$TYPE'; research-gate knows research-package and digest" >&2; exit 2 ;;
+esac
+
+# ---- the package's own Markdown, minus the verbatim dossier and experiment inputs -----------
+OWN_FILES=()
+while IFS= read -r -d '' f; do OWN_FILES+=("$f"); done < <(
+  find "$PKG" -type f -name '*.md' \
+    -not -path "${PKG}/experiments/*" \
+    -not -name 'dossier*.md' -print0 | sort -z)
+
+placeholder_hits=0
+for f in "${OWN_FILES[@]}"; do
+  if grep -n '{{[A-Z_]*}}' "$f" >/dev/null 2>&1; then
+    fail "$(rel "$f") still holds template placeholders:"
+    grep -n '{{[A-Z_]*}}' "$f" | head -5 | sed 's/^/        /' >&2
+    placeholder_hits=1
+  fi
+done
+[ "$placeholder_hits" -eq 0 ] && pass
+
+# ---- deliverables ---------------------------------------------------------------------------
+DELIVERABLES=()
+if [ "$TYPE" = "digest" ]; then
+  [ -f "${PKG}/reports/digest.md" ] && DELIVERABLES+=("${PKG}/reports/digest.md")
+else
+  while IFS= read -r -d '' f; do DELIVERABLES+=("$f"); done < <(
+    find "${PKG}/reports" -maxdepth 1 -type f -name '*.md' -not -name 'dossier*.md' -print0 2>/dev/null | sort -z)
+fi
+
+if [ "${#DELIVERABLES[@]}" -eq 0 ]; then
+  if [ "$TYPE" = "digest" ]; then fail "reports/digest.md is missing; it is the deliverable"
+  else fail "no deliverable in reports/ (any .md there other than dossier*.md)"; fi
+else
+  pass
+  for d in "${DELIVERABLES[@]}"; do
+    r="$(rel "$d")"
+    if grep -n '<!--' "$d" >/dev/null; then
+      fail "$r still holds guidance comments; strip them:"
+      grep -n '<!--' "$d" | head -5 | sed 's/^/        /' >&2
+    else pass; fi
+
+    status="$(field "$d" status)"
+    if [ -z "$status" ]; then
+      fail "$r has no 'status:' in its frontmatter; set it to final once the checklist passes"
+    elif [ "$status" != "final" ]; then
+      fail "$r says 'status: ${status}'. Only final passes: flip it on purpose once the work is finished."
+    else pass; fi
+
+    if grep -niE '^#+ +acceptance checklist' "$d" >/dev/null; then
+      fail "$r still contains the acceptance checklist; it belongs in deliverable-spec.md, not the deliverable"
+    else pass; fi
+  done
+fi
+
+# ---- research-package ----------------------------------------------------------------------
+if [ "$TYPE" = "research-package" ]; then
+  # The research ran, and its output is on disk.
+  dossier_found=0
+  while IFS= read -r -d '' f; do
+    if grep -q '[^[:space:]]' "$f"; then dossier_found=1; fi
+  done < <(find "${PKG}/reports" -maxdepth 1 -type f -name 'dossier*.md' -print0 2>/dev/null)
+  if [ "$dossier_found" -eq 1 ]; then pass
+  else fail "no research output: reports/dossier.md is missing or empty. Paste the claude.ai result there verbatim."; fi
+
+  # The research went through a prompt, and every prompt records where its output landed.
+  prompts=()
+  while IFS= read -r -d '' f; do prompts+=("$f"); done < <(
+    find "${PKG}/prompts" -maxdepth 1 -type f -name '[0-9]*.md' -print0 2>/dev/null | sort -z)
+  if [ "${#prompts[@]}" -eq 0 ]; then
+    fail "no prompt in prompts/ (NNN-<what>.md); the brief reaches claude.ai through one"
+  else
+    pass
+    for p in "${prompts[@]}"; do
+      result="$(field "$p" result)"
+      if [ "$result" = "PENDING" ]; then
+        fail "$(rel "$p") still says 'result: PENDING'; record where its output landed, or 'not run' and why"
+      fi
+    done
+  fi
+
+  # The acceptance checklist in the spec was run, and every item passed.
+  SPEC="${PKG}/deliverable-spec.md"
+  if [ ! -f "$SPEC" ]; then
+    fail "deliverable-spec.md is missing"
+  else
+    # The checklist section, with HTML comments removed (one-line or spanning lines).
+    section="$(awk '
+      /^##[ \t]+[Aa]cceptance checklist/ { on = 1; next }
+      on && /^##[ \t]/ { exit }
+      on {
+        line = $0; out = ""
+        while (length(line) > 0) {
+          if (incomment) {
+            e = index(line, "-->")
+            if (e == 0) { line = "" } else { line = substr(line, e + 3); incomment = 0 }
+          } else {
+            s = index(line, "<!--")
+            if (s == 0) { out = out line; line = "" }
+            else { out = out substr(line, 1, s - 1); line = substr(line, s + 4); incomment = 1 }
+          }
+        }
+        print out
+      }' "$SPEC")"
+    if [ -z "$section" ]; then
+      fail "deliverable-spec.md has no '## Acceptance checklist' section; the gate has nothing to check"
+    else
+      unticked="$(printf '%s\n' "$section" | grep -n '^[[:space:]]*- \[ \]' || true)"
+      failing="$(printf '%s\n' "$section" | grep -n 'FAILING' || true)"
+      ticked="$(printf '%s\n' "$section" | grep -c '^[[:space:]]*- \[[xX]\]' || true)"
+      if [ -n "$unticked" ]; then
+        fail "deliverable-spec.md acceptance checklist has unticked items; run them and tick each with evidence:"
+        printf '%s\n' "$unticked" | head -10 | sed 's/^/        /' >&2
+      elif [ -n "$failing" ]; then
+        fail "deliverable-spec.md acceptance checklist has FAILING items; go back to assembly:"
+        printf '%s\n' "$failing" | head -10 | sed 's/^/        /' >&2
+      elif [ "$ticked" -eq 0 ]; then
+        fail "deliverable-spec.md acceptance checklist has no ticked items; was it run?"
+      else pass; fi
+    fi
+  fi
+fi
+
+# ---- digest --------------------------------------------------------------------------------
+if [ "$TYPE" = "digest" ]; then
+  LINKS="${PKG}/sources/links.md"
+  if [ ! -f "$LINKS" ]; then
+    fail "sources/links.md is missing; a digest explains sources, so list them"
+  elif grep -q '\[Title\](url)' "$LINKS"; then
+    fail "sources/links.md still holds the template's example row; list the real sources"
+  else pass; fi
+  if [ -f "${PKG}/reports/digest.md" ] && grep -q '\[Title\](url)' "${PKG}/reports/digest.md"; then
+    fail "reports/digest.md still holds the template's example footnote"
+  fi
+fi
+
+# ---- verdict -------------------------------------------------------------------------------
+if [ "$FAILS" -gt 0 ]; then
+  echo >&2
+  echo "research-gate: ${SLUG} (${TYPE}) FAILS ${FAILS} check(s). Fix the above and run it again." >&2
+  exit 1
+fi
+echo "research-gate: ${SLUG} (${TYPE}) passes ${CHECKS} check(s)."

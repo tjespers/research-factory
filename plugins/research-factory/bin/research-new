@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Scaffold a research package in the project you are working in.
+#
+#   research-new <research-package|digest> "<title>" [YYYY-MM-DD]
+#
+# The package lands in the project's packages folder: research/ at the root of the git
+# repository, or $RESEARCH_ROOT when set (absolute, or relative to the repository root).
+# The first time, the folder also gets a short CLAUDE.md that carries the factory's rules.
+#
+# Needs bash, git and coreutils. No other dependencies.
+
+set -euo pipefail
+
+usage() {
+  echo "usage: research-new <research-package|digest> \"<title>\" [YYYY-MM-DD]" >&2
+  exit 2
+}
+
+# The plugin's own root, resolved from this script so it works however bin/ got on the PATH.
+SELF="${BASH_SOURCE[0]}"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+PLUGIN_ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+TEMPLATES="${PLUGIN_ROOT}/templates"
+
+[ $# -ge 2 ] || usage
+TYPE="$1"
+TITLE="$2"
+DATE="${3:-$(date +%F)}"
+
+case "$TYPE" in
+  research-package|digest) ;;
+  *) echo "error: unknown type '$TYPE' (expected research-package or digest)" >&2; usage ;;
+esac
+
+if ! [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  echo "error: date must be YYYY-MM-DD, got '$DATE'" >&2
+  exit 2
+fi
+
+# ---- where the packages live ---------------------------------------------------------------
+if ! REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+  if [ -z "${RESEARCH_ROOT:-}" ] || [ "${RESEARCH_ROOT#/}" = "$RESEARCH_ROOT" ]; then
+    echo "error: not inside a git repository. Run this from the project, or set RESEARCH_ROOT" >&2
+    echo "       to an absolute path." >&2
+    exit 1
+  fi
+  REPO_ROOT=""
+fi
+
+ROOT_SETTING="${RESEARCH_ROOT:-research}"
+case "$ROOT_SETTING" in
+  /*) PACKAGES="$ROOT_SETTING" ;;
+  *)  PACKAGES="${REPO_ROOT}/${ROOT_SETTING}" ;;
+esac
+
+# ---- the slug ------------------------------------------------------------------------------
+# lowercase; keep letters, digits, spaces and hyphens; spaces to hyphens; squeeze; trim.
+SLUG_BODY="$(printf '%s' "$TITLE" \
+  | tr '[:upper:]' '[:lower:]' \
+  | sed -E -e 's/[^a-z0-9 -]//g' -e 's/[[:space:]]+/-/g' -e 's/-+/-/g' -e 's/^-//' -e 's/-$//')"
+
+if [ -z "$SLUG_BODY" ]; then
+  echo "error: title '$TITLE' slugified to nothing" >&2
+  exit 2
+fi
+
+SLUG="${DATE}-${SLUG_BODY}"
+DEST="${PACKAGES}/${SLUG}"
+SRC="${TEMPLATES}/${TYPE}"
+
+[ -d "$SRC" ] || { echo "error: template missing at $SRC (broken plugin install?)" >&2; exit 1; }
+
+if [ -e "$DEST" ]; then
+  echo "error: ${DEST} already exists. Pick another title, or work in the existing package." >&2
+  exit 1
+fi
+
+# ---- first use: the folder's CLAUDE.md -----------------------------------------------------
+mkdir -p "$PACKAGES"
+WROTE_CLAUDE_MD=0
+if [ ! -e "${PACKAGES}/CLAUDE.md" ]; then
+  cp "${TEMPLATES}/packages-CLAUDE.md" "${PACKAGES}/CLAUDE.md"
+  WROTE_CLAUDE_MD=1
+fi
+
+# ---- copy and fill -------------------------------------------------------------------------
+cp -R "$SRC" "$DEST"
+find "$DEST" -name .gitkeep -exec rm -f {} +
+
+# Escape the values for use on the right-hand side of a sed substitution.
+sed_escape() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+E_TITLE="$(sed_escape "$TITLE")"
+E_SLUG="$(sed_escape "$SLUG")"
+E_DATE="$(sed_escape "$DATE")"
+
+# Portable in-place edit: GNU and BSD sed disagree about -i, so write and move.
+while IFS= read -r -d '' f; do
+  sed -e "s|{{TITLE}}|${E_TITLE}|g" -e "s|{{SLUG}}|${E_SLUG}|g" -e "s|{{DATE}}|${E_DATE}|g" \
+    "$f" > "${f}.tmp"
+  mv "${f}.tmp" "$f"
+done < <(find "$DEST" -type f -name '*.md' -print0)
+
+# ---- report --------------------------------------------------------------------------------
+SHOWN="$DEST"
+if [ -n "$REPO_ROOT" ] && [ "${DEST#"$REPO_ROOT"/}" != "$DEST" ]; then
+  SHOWN="${DEST#"$REPO_ROOT"/}"
+fi
+
+echo "Created ${SHOWN}/ (${TYPE})"
+if [ "$WROTE_CLAUDE_MD" -eq 1 ]; then
+  echo "Wrote $(dirname "$SHOWN")/CLAUDE.md, the rules every package in that folder follows."
+fi
+echo
+if [ "$TYPE" = "research-package" ]; then
+  cat <<MSG
+Next: fill in ${SHOWN}/README.md (what, why, goals, non-goals) before any research runs,
+then shape research-brief.md and deliverable-spec.md with the research-package skill.
+MSG
+else
+  cat <<MSG
+Next: fill in ${SHOWN}/README.md (what, why, goals, non-goals), list the sources in
+sources/links.md, then write reports/digest.md with the digest skill.
+MSG
+fi
