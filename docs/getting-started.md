@@ -38,9 +38,12 @@ not auto-update unless you turn it on under `/plugin` → Marketplaces. The plug
 `version`, so you stay on the version you installed until that changes. See the Claude Code docs on
 [keeping plugins updated](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated).
 
-**Cloud sessions** (Claude Code on the web) see neither user-scope plugins nor marketplaces declared
-in a repository. To use the factory there, add the plugin through your claude.ai account
-([docs](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup)).
+**Cloud sessions** (Claude Code on the web) are not supported yet. They see neither user-scope
+plugins nor marketplaces declared in a repository, and get plugins only through your claude.ai
+account ([docs](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup)).
+That route refuses this plugin: "claude.ai and Cowork don't install a plugin that has a top-level
+`bin/` directory" ([docs](https://code.claude.com/docs/en/plugins/components)), and
+`research-new` and `research-gate` live in `bin/`.
 
 ## 2. Open a package
 
