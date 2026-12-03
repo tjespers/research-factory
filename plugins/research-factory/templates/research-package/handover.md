@@ -60,6 +60,32 @@ status: seed
 <!-- Load-bearing claims that reached a dossier through an intermediary, census questions, and
      contradictions. Each: the claim, why it is in doubt, the sections that depend on it. -->
 
+## Phase C: two fresh sessions
+
+**`reports/verification-notes.md` outranks every dossier wherever they disagree.**
+
+1. **Verification** (`prompts/session-NNN-verification.md`): a fresh session, thrown away after.
+   It works through *Verification tasks* above from source (clones, `gh`, experiments), with no
+   web fetching, and writes `reports/verification-notes.md`. If this package skips it, that file
+   says `status: skipped` and why.
+2. **Assembly** (`prompts/session-NNN-assembly.md`, written after verification): a fresh session in
+   plan mode. It reads `README.md`, `deliverable-spec.md`, this file, the verification notes and
+   every dossier in full, puts the coverage map into *Question-to-section map* above, and only then
+   writes the deliverable to `reports/`, section by section, starting at `status: draft`.
+3. **Gate**: the acceptance checklist in `deliverable-spec.md`, ticked with evidence, then
+   `research-gate <this folder>` until it passes.
+
+## Gate result
+
+<!-- Filled at Phase D: the checklist outcome, what the gate made you change, and the
+     research-gate line. -->
+
+## Known weak points
+
+<!-- What the deliverable could not settle or rests on thin evidence, for whoever picks this up
+     next. Not the same as the deliverable's own "could not establish" section: this one is for
+     the operator. -->
+
 ## Log
 
 <!-- Append-only. One line per session: what happened, what's next. This is how a cold session

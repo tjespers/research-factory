@@ -287,42 +287,103 @@ prompt's `state: filed`, add it to the run ledger in `handover.md`, and set the 
 The dossier is evidence. Do not reformat or tidy it, and keep it out of any formatter or linter the
 project runs. Count its tier tags rather than trusting its own description of its mix.
 
-## Phase C: assemble
+## Phase C: two sessions, verification then assembly
 
-Phase C can run in a fresh session. Read `handover.md`, `research-brief.md`, `deliverable-spec.md`
-and `reports/dossier.md`, then build the deliverable by **filling the spec's scaffold**, not by
-lightly reformatting the dossier. Write it to `reports/<name>.md` with frontmatter that starts at
-`status: draft`. Set the README status to `assembling`.
+Phase C runs in fresh sessions, each started from a `session-NNN-<slug>.md` prompt written into
+`prompts/`, so neither depends on this conversation surviving.
 
-- Map findings into the forms the spec asked for: tables for comparisons, footnotes with source title
-  and URL, diagrams only where they help.
-- Fill every required slot. Delete optional slots that don't earn their place.
-- Use plain headings. A `/` or `&` in a heading makes an anchor that differs between renderers and
-  breaks the table of contents.
-- Report your curation. If you cut items the dossier surfaced, say which and why in one line. A silent
-  cut reads as full coverage.
-- Keep the dossier's confidence. A low-confidence or unsourced finding stays marked as such; carry
+### Session 1: verification, from source, then thrown away
+
+Settle the handful of facts the deliverable leans on, from source, in a session whose context is
+then discarded. What to check:
+
+- anything load-bearing that reached a dossier through an intermediary (a documentation mirror, a
+  write-up, a generated docs site) rather than from the source itself;
+- the census questions held back in Phase A;
+- every open entry in the contradictions log.
+
+Method: clone what can be cloned (`git clone --depth 1`), use `gh` for what only lives on the
+hosting site (an issue's state, a release date) and say so, and run experiments for behaviour.
+**No web fetching, no research runs, and no subagent summaries.** A verification session that
+browses is one more research run under another name, and it inherits the intermediary errors it
+exists to catch.
+
+It writes `reports/verification-notes.md` (the skeleton is in the package): the commit read at and
+its date at the top, a summary table, *claims that did not survive*, and one section per check with
+a verdict of CONFIRMED, CORRECTED or UNRESOLVED, the quoted lines and `file:line` that settle it,
+and the deliverable sections that depend on it. An honest UNRESOLVED is a result.
+
+**`verification-notes.md` outranks every dossier wherever they disagree**, even where two dossiers
+agree with each other. Say so in `handover.md`.
+
+A one-run package with nothing load-bearing from an intermediary can skip this session. Record that
+decision in `handover.md`, with the reason.
+
+### Session 2: assembly, cold, in plan mode
+
+Write its prompt after verification, so it can name the claims that must not appear. The session
+reads, in order: `README.md`, `deliverable-spec.md`, `handover.md`, `reports/verification-notes.md`,
+then every dossier in full.
+
+**Coverage map before prose.** Still in plan mode, map every deliverable section to the dossier
+sections and verification checks that feed it, and mark the thin ones. Decide then whether a thin
+section is honestly short or whether its evidence sits somewhere not yet read. Finding out at the
+last section that the evidence is not there is the expensive, avoidable failure. The map goes into
+the question-to-section map in `handover.md`.
+
+Then fill the spec's scaffold. Write it to `reports/<name>.md` with frontmatter that starts at
+`status: draft`, section by section to disk rather than holding the whole document in context. Set
+the README status to `assembling`.
+
+- **Fill the scaffold; do not reformat the dossiers.** Their shape must not survive into the
+  deliverable. A section that reads like a research summary has failed.
+- **Read the dossiers yourself.** Do not delegate reading them to a subagent: the dossiers are the
+  payload, and a section written from a summary is the second-hand prose the package exists to avoid.
+- **Carry the commit read at** wherever the deliverable makes a mechanical claim about a fast-moving
+  subject, and annotate every citation from before a cut line. Do not silently modernise a quote.
+- **Say when the evidence is one case.** A single practitioner's numbers are a single case.
+- **Report your curation.** Every dossier finding that did not make the deliverable goes into *What
+  was cut*, one line each. A silent cut reads as full coverage.
+- **Keep the dossier's confidence.** A low-confidence finding stays marked as such; carry
   `[NEEDS SOURCE]` rather than inventing an attribution.
+- Use plain headings. A `/` or `&` in a heading makes an anchor that differs between renderers.
 - Do not reopen research. A small, targeted fetch to fill one gap is fine; restarting the engine is
   not.
 
 ## Phase D: the gate
 
-The checklist is a gate you run, not context you read once at briefing time.
+The checklist is a gate you run as the last action, not context you read once at briefing time.
 
-1. Run every item of the acceptance checklist in `deliverable-spec.md` for real. A quick script beats
-   eyeballing: anchors resolve, every cited source has a footnote, no template text leaked. Tick each
-   box `[x]` in the spec with one line of evidence, or write **FAILING** next to it.
-2. Fix every failure by going back to Phase C (the facts are fine; the shape is not).
+1. Run every item of the acceptance checklist in `deliverable-spec.md` for real, and the checkable
+   ones with a script rather than by eye. Tick each box `[x]` in the spec with one line of evidence,
+   or write **FAILING** next to it. A subagent's measurement of its own work is not verification;
+   run the checks yourself.
+2. Fix every failure by going back to assembly, never to research: the facts are fine, the shape is
+   not.
 3. Strip the checklist and every guidance comment from the deliverable.
 4. Flip the deliverable's frontmatter to `status: final`. This is deliberate: a fluent, complete-
    looking draft is the likelier way to ship something unfinished.
-5. Run `research-gate <package-folder>`. It refuses leftover `{{placeholders}}` or `<!--` guidance,
-   a deliverable still at `draft`, a missing dossier, and an acceptance checklist with unticked or
-   FAILING items. Fix what it names and run it again.
-6. Set `status: done` in the README and `handover.md`.
+5. Run `research-gate <package-folder>`. It refuses what a script can see: leftover
+   `{{placeholders}}` or `<!--` guidance, a deliverable still at `draft`, a missing dossier, a run
+   prompt that is not filed, and an acceptance checklist with unticked or FAILING items. Fix what it
+   names and run it again.
+6. Record the gate result in `handover.md`, with anything still weak, and set `status: done` there
+   and in the README.
 
 Show the requester the ticked checklist in your final message.
+
+## Enrichment cycles
+
+Expect one. A dimension will turn out to deserve more than the run that covered it could give.
+Reopen the package (`status: researching`), write a targeted `brief-NNN` for it, fold the result in,
+and run the whole gate again. Two traps:
+
+- **Harvest before rewriting.** If a convention change strips information from the deliverable
+  (moving qualifiers into footnotes, say), collect that information first. Once rewritten it is
+  gone, short of re-reading every source.
+- **Renumbering breaks prose.** Adding a section moves every "see section N" after it, and anchors
+  resolving does not catch prose pointing at the wrong place. Grep for every numbered reference,
+  and fix the section count wherever the package states it.
 
 ## Evidence markers
 

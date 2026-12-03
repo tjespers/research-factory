@@ -63,6 +63,7 @@ printf '# Findings\n\nA cited fact. https://example.org\n' > "${PKG}/reports/dos
 printf -- '---\ntarget: claude.ai research mode\ndate: %s\npurpose: run 1\nresult: reports/dossier.md\n---\n\n```text\nprompt\n```\n' "$D" > "${PKG}/prompts/001-research-run.md"
 printf -- '---\ntitle: Guide\nstatus: final\n---\n\n# Guide\n\nA claim.[^1]\n\n[^1]: [Example](https://example.org)\n' > "${PKG}/reports/guide.md"
 sed 's/^- \[ \]/- [x]/' "${PKG}/deliverable-spec.md" > "${WORK}/spec" && cp "${WORK}/spec" "${PKG}/deliverable-spec.md"
+sed 's/^status: pending.*/status: done/' "${PKG}/reports/verification-notes.md" > "${WORK}/v" && cp "${WORK}/v" "${PKG}/reports/verification-notes.md"
 expect 0 "passes a filled research-package"  research-gate "$PKG"
 
 # ---- research-gate: each failure on its own ------------------------------------------------
@@ -89,6 +90,12 @@ sed 's|^result: .*|result: reports/dossier.md|' "${WORK}/p" > "${PKG}/prompts/00
 : > "${PKG}/reports/dossier.md"
 expect 1 "fails an empty dossier"            research-gate "$PKG"
 printf '# Findings\n' > "${PKG}/reports/dossier.md"
+
+sed 's/^status: done/status: pending/' "${WORK}/v" > "${PKG}/reports/verification-notes.md"
+expect 1 "fails verification notes still pending" research-gate "$PKG"
+sed 's/^status: done/status: skipped/' "${WORK}/v" > "${PKG}/reports/verification-notes.md"
+expect 0 "passes verification skipped on purpose" research-gate "$PKG"
+cp "${WORK}/v" "${PKG}/reports/verification-notes.md"
 expect 0 "passes again once restored"        research-gate "$PKG"
 
 # ---- research-gate: a filled digest passes -------------------------------------------------

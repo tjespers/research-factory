@@ -13,8 +13,8 @@
 #     is the likelier way to ship something unfinished, so "final" has to be set on purpose.
 #   - An acceptance checklist left in the deliverable instead of stripped.
 #   - research-package: no dossier in reports/, no prompt in prompts/, a prompt whose result is
-#     still PENDING, or an acceptance checklist in deliverable-spec.md with an unticked box or a
-#     FAILING item.
+#     still PENDING, reports/verification-notes.md neither done nor skipped, or an acceptance
+#     checklist in deliverable-spec.md with an unticked box or a FAILING item.
 #   - digest: sources/links.md or the digest's footnotes still holding the template's example row.
 #
 # What it cannot check: whether each core question is answered well. The checklist item that says
@@ -98,12 +98,13 @@ if [ "$TYPE" = "digest" ]; then
   [ -f "${PKG}/reports/digest.md" ] && DELIVERABLES+=("${PKG}/reports/digest.md")
 else
   while IFS= read -r -d '' f; do DELIVERABLES+=("$f"); done < <(
-    find "${PKG}/reports" -maxdepth 1 -type f -name '*.md' -not -name 'dossier*.md' -print0 2>/dev/null | sort -z)
+    find "${PKG}/reports" -maxdepth 1 -type f -name '*.md' -not -name 'dossier*.md' \
+      -not -name 'verification-notes.md' -print0 2>/dev/null | sort -z)
 fi
 
 if [ "${#DELIVERABLES[@]}" -eq 0 ]; then
   if [ "$TYPE" = "digest" ]; then fail "reports/digest.md is missing; it is the deliverable"
-  else fail "no deliverable in reports/ (any .md there other than dossier*.md)"; fi
+  else fail "no deliverable in reports/ (any .md there other than dossier*.md and verification-notes.md)"; fi
 else
   pass
   for d in "${DELIVERABLES[@]}"; do
@@ -150,6 +151,16 @@ if [ "$TYPE" = "research-package" ]; then
         fail "$(rel "$p") still says 'result: PENDING'; record where its output landed, or 'not run' and why"
       fi
     done
+  fi
+
+  # Verification ran, or was skipped on purpose.
+  NOTES="${PKG}/reports/verification-notes.md"
+  if [ -f "$NOTES" ]; then
+    vstatus="$(field "$NOTES" status)"
+    case "$vstatus" in
+      done|skipped) pass ;;
+      *) fail "reports/verification-notes.md says 'status: ${vstatus:-<none>}'. Run the verification session (done), or set skipped and say why." ;;
+    esac
   fi
 
   # The acceptance checklist in the spec was run, and every item passed.
