@@ -365,8 +365,10 @@ The checklist is a gate you run as the last action, not context you read once at
    looking draft is the likelier way to ship something unfinished.
 5. Run `research-gate <package-folder>`. It refuses what a script can see: leftover
    `{{placeholders}}` or `<!--` guidance, a deliverable still at `draft`, a missing dossier, a run
-   prompt that is not filed, and an acceptance checklist with unticked or FAILING items. Fix what it
-   names and run it again.
+   prompt that is not filed, verification notes still pending, an acceptance checklist with
+   unticked or FAILING items, and in the deliverable: footnotes without a definition or a source
+   kind, tier tags left in the text, anchors no heading produces, a heading with `/` or `&`, and a
+   missing or empty closing section. Fix what it names and run it again.
 6. Record the gate result in `handover.md`, with anything still weak, and set `status: done` there
    and in the README.
 

@@ -2,7 +2,7 @@
 # Exercise research-new and research-gate in a throwaway repo with an empty HOME, so nothing on
 # this machine (user skills, settings, memory) can make them pass by accident.
 #
-#   tests/scripts.sh
+#   tests/scripts.sh          VERBOSE=1 shows what each case printed
 #
 # Exits 0 when every case behaves, 1 otherwise. Needs bash, git and coreutils.
 
@@ -27,6 +27,7 @@ expect() { # expect <exit-code> <label> <command...>
   out="$("$@" 2>&1)"; got=$?
   if [ "$got" -eq "$want" ]; then
     PASSED=$((PASSED + 1)); echo "ok    $label"
+    [ -n "${VERBOSE:-}" ] && printf '%s\n' "$out" | grep -v '^research-gate:' | sed 's/^/      /' 
   else
     FAILED=$((FAILED + 1)); echo "FAIL  $label (wanted exit $want, got $got)"; printf '%s\n' "$out" | sed 's/^/      /'
   fi
@@ -59,9 +60,49 @@ expect 1 "fails a fresh digest, by slug"     research-gate "${D}-attention-is-al
 expect 2 "refuses a folder that isn't a package" research-gate src
 
 # ---- research-gate: a filled research-package passes ---------------------------------------
-printf '# Findings\n\nA cited fact. https://example.org\n' > "${PKG}/reports/dossier.md"
-printf -- '---\ntarget: claude.ai research mode\ndate: %s\npurpose: run 1\nresult: reports/dossier.md\n---\n\n```text\nprompt\n```\n' "$D" > "${PKG}/prompts/001-research-run.md"
-printf -- '---\ntitle: Guide\nstatus: final\n---\n\n# Guide\n\nA claim.[^1]\n\n[^1]: [Example](https://example.org)\n' > "${PKG}/reports/guide.md"
+printf '# Findings\n\nA cited fact [DOCUMENTED]. https://example.org\n' > "${PKG}/reports/dossier-001-landscape.md"
+printf -- '---\nrun: "001"\ntarget: claude.ai research mode\ndate: %s\nfeeds: all\nstate: filed   # done\noutput: reports/dossier-001-landscape.md\n---\n\n```text\nprompt\n```\n' "$D" > "${PKG}/prompts/brief-001-landscape.md"
+cat > "${PKG}/reports/guide.md" <<'GUIDE'
+---
+title: Guide
+status: final
+---
+
+# Guide
+
+- [Findings](#findings)
+- [Findings, again](#findings-1)
+- [What this could not establish](#what-this-could-not-establish)
+
+## Findings
+
+A sourced claim.[^docs] Another, from a third party.[^blog] Writing `[DOCUMENTED]` in code is
+fine, and so is a span that runs `across
+[OBSERVED] a line break`.
+
+> **Inference — no source.** A reasoned point, from the two sources above. [EXTRAPOLATED]
+
+```text
+[^nodef] and [OBSERVED] inside a code block are not checked
+```
+
+## Findings
+
+A second section with the same name gets the anchor findings-1.
+
+## What this could not establish
+
+Nobody has measured X.
+
+## What was cut
+
+Nothing.
+
+## References
+
+[^docs]: **First-party.** [Docs](https://example.org/docs)
+[^blog]: **Third-party**, independent. [Blog](https://example.org/blog)
+GUIDE
 sed 's/^- \[ \]/- [x]/' "${PKG}/deliverable-spec.md" > "${WORK}/spec" && cp "${WORK}/spec" "${PKG}/deliverable-spec.md"
 sed 's/^status: pending.*/status: done/' "${PKG}/reports/verification-notes.md" > "${WORK}/v" && cp "${WORK}/v" "${PKG}/reports/verification-notes.md"
 expect 0 "passes a filled research-package"  research-gate "$PKG"
@@ -75,21 +116,47 @@ sed 's/^- \[x\] Diagrams and tables/- [ ] Diagrams and tables/' "${WORK}/spec.ok
 expect 1 "fails an unticked checklist item"  research-gate "$PKG"
 cp "${WORK}/spec.ok" "${PKG}/deliverable-spec.md"
 
-cp "${PKG}/reports/guide.md" "${WORK}/guide.ok"
-sed 's/^status: final/status: draft/' "${WORK}/guide.ok" > "${PKG}/reports/guide.md"
-expect 1 "fails a deliverable at draft"      research-gate "$PKG"
-{ cat "${WORK}/guide.ok"; printf '\n<!-- todo -->\n'; } > "${PKG}/reports/guide.md"
-expect 1 "fails a leftover guidance comment" research-gate "$PKG"
-{ cat "${WORK}/guide.ok"; printf '\n## Acceptance checklist\n\n- [x] x\n'; } > "${PKG}/reports/guide.md"
-expect 1 "fails a leaked checklist"          research-gate "$PKG"
-cp "${WORK}/guide.ok" "${PKG}/reports/guide.md"
+G="${PKG}/reports/guide.md"
+cp "$G" "${WORK}/guide.ok"
+guide_case() { # guide_case <label> <shell snippet that rewrites $G from ${WORK}/guide.ok>
+  bash -c "G='$G'; OK='${WORK}/guide.ok'; $2"
+  expect 1 "$1" research-gate "$PKG"
+  cp "${WORK}/guide.ok" "$G"
+}
+guide_case "fails a deliverable at draft"             'sed "s/^status: final/status: draft/" "$OK" > "$G"'
+guide_case "fails a leftover guidance comment"        '{ cat "$OK"; printf "\n<!-- todo -->\n"; } > "$G"'
+guide_case "fails a leaked checklist"                 '{ cat "$OK"; printf "\n## Acceptance checklist\n\n- [x] x\n"; } > "$G"'
+guide_case "fails a footnote with no definition"      'sed "s/^Nobody has measured X\./Nobody has measured X.[^gone]/" "$OK" > "$G"'
+guide_case "fails a footnote never referenced"        '{ cat "$OK"; printf "[^spare]: **First-party.** [x](https://example.org)\n"; } > "$G"'
+guide_case "fails a footnote without its source kind" 'sed "s/^\[^blog\]: \*\*Third-party\*\*, independent\./[^blog]:/" "$OK" > "$G"'
+guide_case "fails a tier tag left in the text"        'sed "s/^Nothing\./Nothing [OBSERVED — absence]./" "$OK" > "$G"'
+guide_case "fails EXTRAPOLATED outside an Inference"  'sed "s/^Nothing\./Nothing [EXTRAPOLATED]./" "$OK" > "$G"'
+guide_case "fails a link to a missing anchor"         'sed "s/^Nothing\./See [x](#nowhere)./" "$OK" > "$G"'
+guide_case "fails a heading with & in it"             'sed "s/^## What was cut/## What was cut \& why/" "$OK" > "$G"'
+guide_case "fails an empty could-not-establish"       'grep -v "^Nobody has measured X" "$OK" > "$G"'
+guide_case "fails a missing What was cut"             'sed "s/^## What was cut/## Leftovers/" "$OK" > "$G"'
+expect 0 "passes once the guide is restored" research-gate "$PKG"
 
-sed 's|^result: .*|result: PENDING            # later|' "${PKG}/prompts/001-research-run.md" > "${WORK}/p" && cp "${WORK}/p" "${PKG}/prompts/001-research-run.md"
-expect 1 "fails a prompt still PENDING"      research-gate "$PKG"
-sed 's|^result: .*|result: reports/dossier.md|' "${WORK}/p" > "${PKG}/prompts/001-research-run.md"
-: > "${PKG}/reports/dossier.md"
+B="${PKG}/prompts/brief-001-landscape.md"
+cp "$B" "${WORK}/brief.ok"
+sed 's/^state: .*/state: ready/' "${WORK}/brief.ok" > "$B"
+expect 1 "fails a run prompt not yet filed"   research-gate "$PKG"
+sed 's|^output: .*|output: reports/dossier-009-missing.md|' "${WORK}/brief.ok" > "$B"
+expect 1 "fails a filed prompt with no dossier" research-gate "$PKG"
+sed 's/^state: .*/state: dropped/' "${WORK}/brief.ok" > "$B"
+expect 0 "passes a prompt dropped on purpose" research-gate "$PKG"
+rm "$B"
+printf -- '---\ntarget: claude.ai research mode\ndate: %s\npurpose: run 1\nresult: PENDING   # later\n---\n' "$D" > "${PKG}/prompts/001-research-run.md"
+expect 1 "fails a 0.1.0 prompt still PENDING" research-gate "$PKG"
+sed -i.bak 's|^result: .*|result: reports/dossier-001-landscape.md|' "${PKG}/prompts/001-research-run.md" && rm -f "${PKG}/prompts/001-research-run.md.bak"
+expect 0 "passes a 0.1.0 prompt that was run" research-gate "$PKG"
+rm "${PKG}/prompts/001-research-run.md"
+cp "${WORK}/brief.ok" "$B"
+
+cp "${PKG}/reports/dossier-001-landscape.md" "${WORK}/dossier.ok"
+: > "${PKG}/reports/dossier-001-landscape.md"
 expect 1 "fails an empty dossier"            research-gate "$PKG"
-printf '# Findings\n' > "${PKG}/reports/dossier.md"
+cp "${WORK}/dossier.ok" "${PKG}/reports/dossier-001-landscape.md"
 
 sed 's/^status: done/status: pending/' "${WORK}/v" > "${PKG}/reports/verification-notes.md"
 expect 1 "fails verification notes still pending" research-gate "$PKG"

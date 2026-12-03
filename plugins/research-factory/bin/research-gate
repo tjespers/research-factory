@@ -12,9 +12,16 @@
 #   - A deliverable whose frontmatter still says status: draft. A fluent, complete-looking draft
 #     is the likelier way to ship something unfinished, so "final" has to be set on purpose.
 #   - An acceptance checklist left in the deliverable instead of stripped.
-#   - research-package: no dossier in reports/, no prompt in prompts/, a prompt whose result is
-#     still PENDING, reports/verification-notes.md neither done nor skipped, or an acceptance
-#     checklist in deliverable-spec.md with an unticked box or a FAILING item.
+#   - research-package: no dossier in reports/; no run prompt in prompts/; a brief-NNN prompt
+#     not at state: filed (or dropped), or whose output file is missing; a 0.1.0-style NNN prompt
+#     still at result: PENDING; reports/verification-notes.md neither done nor skipped; an
+#     acceptance checklist in deliverable-spec.md with an unticked box or a FAILING item.
+#   - research-package deliverables, outside code blocks and inline code: a footnote reference
+#     with no definition or a definition never referenced; a definition that does not open
+#     **First-party** or **Third-party**; a [DOCUMENTED] or [OBSERVED...] tag left in the text; an
+#     [EXTRAPOLATED] tag outside a "> **Inference" blockquote; an in-document link to an anchor no
+#     heading produces (GitHub's slug rules); a heading containing / or &; no "could not
+#     establish" section, or an empty one; no "What was cut" section.
 #   - digest: sources/links.md or the digest's footnotes still holding the template's example row.
 #
 # What it cannot check: whether each core question is answered well. The checklist item that says
@@ -64,6 +71,112 @@ field() {
       gsub(/^["'"'"']|["'"'"']$/, "", v)
       if (k == key) { print v; exit }
     }' "$1"
+}
+
+# Structural checks on one research-package deliverable. Prints one problem per line.
+check_deliverable() {
+  awk '
+    # Remove inline code. A code span can run across lines inside one paragraph, so the
+    # open/closed state carries over until a blank line.
+    function nocode(t,   out, p) {
+      out = ""
+      while (length(t) > 0) {
+        p = index(t, "`")
+        if (incode) {
+          if (p == 0) t = ""; else { t = substr(t, p + 1); incode = 0 }
+        } else {
+          if (p == 0) { out = out t; t = "" }
+          else { out = out substr(t, 1, p - 1); t = substr(t, p + 1); incode = 1 }
+        }
+      }
+      return out
+    }
+    function slugify(t,   i, c, out, inner) {
+      while (match(t, /\[[^]]*\]\([^)]*\)/)) {
+        inner = substr(t, RSTART + 1, RLENGTH - 1); sub(/\]\(.*$/, "", inner)
+        t = substr(t, 1, RSTART - 1) inner substr(t, RSTART + RLENGTH)
+      }
+      t = tolower(t); out = ""
+      for (i = 1; i <= length(t); i++) {
+        c = substr(t, i, 1)
+        if (c == " ") out = out "-"
+        else if (c == "-" || c == "_") out = out c
+        else if (index(PUNCT, c) > 0) continue
+        else out = out c
+      }
+      return out
+    }
+    BEGIN {
+      PUNCT = "!\"#$%&\047()*+,./:;<=>?@[\\]^`{|}~"
+      fence = 0; inbq = 0; infer = 0; section = ""
+    }
+    /^[ \t]*(```|~~~)/ { fence = !fence; next }
+    fence { next }
+    /^[ \t]*$/ { incode = 0 }
+    {
+      line = $0
+      # Blockquotes: remember whether the current one is an Inference block.
+      if (line ~ /^[ \t]*>/) {
+        if (!inbq) { inbq = 1; infer = (line ~ /^[ \t]*>[ \t]*\*\*Inference/) }
+      } else { inbq = 0; infer = 0 }
+
+      # Headings: anchors, forbidden characters, closing sections.
+      if (line ~ /^#+[ \t]/) {
+        text = line; sub(/^#+[ \t]+/, "", text); sub(/[ \t]+#+[ \t]*$/, "", text); sub(/[ \t]+$/, "", text)
+        if (text ~ /[\/&]/) printf "line %d: heading contains / or &, which breaks its anchor: %s\n", NR, text
+        plain = text; gsub(/[`*]/, "", plain)
+        slug = slugify(plain)
+        if (slug in seen) { seen[slug]++; slug = slug "-" seen[slug] } else seen[slug] = 0
+        anchors[slug] = 1
+        lower = tolower(plain)
+        section = ""
+        if (index(lower, "could not establish") > 0) { section = "cne"; cne = NR }
+        if (lower ~ /^what was cut/) cut = NR
+        incode = 0
+        next
+      }
+      if (section == "cne" && line ~ /[^ \t]/) cne_body = 1
+
+      t = nocode(line)
+
+      # Evidence tiers.
+      if (t ~ /\[(DOCUMENTED|OBSERVED)[^]]*\]/)
+        printf "line %d: tier tag left in the text; sourced claims carry a footnote, not a tag\n", NR
+      if (t ~ /\[EXTRAPOLATED\]/ && !infer)
+        printf "line %d: [EXTRAPOLATED] outside a \"> **Inference\" blockquote\n", NR
+
+      # Footnotes.
+      rest = t
+      if (rest ~ /^\[\^[^]]+\]:/) {
+        id = rest; sub(/^\[\^/, "", id); sub(/\]:.*$/, "", id)
+        def[id] = NR
+        body = rest; sub(/^\[\^[^]]+\]:[ \t]*/, "", body)
+        if (body !~ /^\*\*(First|Third)-party/)
+          printf "line %d: footnote [^%s] does not open **First-party** or **Third-party**\n", NR, id
+        rest = body
+      }
+      while (match(rest, /\[\^[^]]+\]/)) {
+        id = substr(rest, RSTART + 2, RLENGTH - 3)
+        if (!(id in ref)) ref[id] = NR
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+
+      # In-document links.
+      rest = t
+      while (match(rest, /\]\(#[^)]*\)/)) {
+        a = substr(rest, RSTART + 3, RLENGTH - 4)
+        if (!(a in link)) link[a] = NR
+        rest = substr(rest, RSTART + RLENGTH)
+      }
+    }
+    END {
+      for (id in ref) if (!(id in def)) printf "line %d: footnote [^%s] has no definition\n", ref[id], id
+      for (id in def) if (!(id in ref)) printf "line %d: footnote [^%s] is defined but never referenced\n", def[id], id
+      for (a in link) if (!(a in anchors)) printf "line %d: link to #%s, which no heading produces\n", link[a], a
+      if (!cne) print "no \"What this could not establish\" section; it lists what the research could not settle"
+      else if (!cne_body) printf "line %d: the \"could not establish\" section is empty; it is never empty\n", cne
+      if (!cut) print "no \"What was cut\" section; list every dossier finding left out, or say none was"
+    }' "$1" | sort -k2,2n
 }
 
 TYPE="$(field "${PKG}/README.md" type)"
@@ -135,17 +248,32 @@ if [ "$TYPE" = "research-package" ]; then
     if grep -q '[^[:space:]]' "$f"; then dossier_found=1; fi
   done < <(find "${PKG}/reports" -maxdepth 1 -type f -name 'dossier*.md' -print0 2>/dev/null)
   if [ "$dossier_found" -eq 1 ]; then pass
-  else fail "no research output: reports/dossier.md is missing or empty. Paste the claude.ai result there verbatim."; fi
+  else fail "no research output: no non-empty reports/dossier-NNN-<slug>.md. Save each claude.ai result there verbatim."; fi
 
-  # The research went through a prompt, and every prompt records where its output landed.
-  prompts=()
-  while IFS= read -r -d '' f; do prompts+=("$f"); done < <(
+  # The research went through run prompts, and every one of them was filed.
+  briefs=(); legacy=()
+  while IFS= read -r -d '' f; do briefs+=("$f"); done < <(
+    find "${PKG}/prompts" -maxdepth 1 -type f -name 'brief-*.md' -print0 2>/dev/null | sort -z)
+  while IFS= read -r -d '' f; do legacy+=("$f"); done < <(
     find "${PKG}/prompts" -maxdepth 1 -type f -name '[0-9]*.md' -print0 2>/dev/null | sort -z)
-  if [ "${#prompts[@]}" -eq 0 ]; then
-    fail "no prompt in prompts/ (NNN-<what>.md); the brief reaches claude.ai through one"
+  if [ "${#briefs[@]}" -eq 0 ] && [ "${#legacy[@]}" -eq 0 ]; then
+    fail "no run prompt in prompts/ (brief-NNN-<slug>.md); research reaches claude.ai through one"
   else
     pass
-    for p in "${prompts[@]}"; do
+    for p in ${briefs[@]+"${briefs[@]}"}; do
+      state="$(field "$p" state)"; output="$(field "$p" output)"
+      case "$state" in
+        filed)
+          if [ -z "$output" ]; then
+            fail "$(rel "$p") is filed but has no 'output:'; name the dossier it produced"
+          elif ! grep -q '[^[:space:]]' "${PKG}/${output}" 2>/dev/null; then
+            fail "$(rel "$p") says its output is ${output}, which is missing or empty"
+          else pass; fi ;;
+        dropped) pass ;;
+        *) fail "$(rel "$p") says 'state: ${state:-<none>}'. File its dossier and set filed, or set dropped and say why in handover.md." ;;
+      esac
+    done
+    for p in ${legacy[@]+"${legacy[@]}"}; do
       result="$(field "$p" result)"
       if [ "$result" = "PENDING" ]; then
         fail "$(rel "$p") still says 'result: PENDING'; record where its output landed, or 'not run' and why"
@@ -203,6 +331,19 @@ if [ "$TYPE" = "research-package" ]; then
       else pass; fi
     fi
   fi
+fi
+
+# ---- research-package deliverables: footnotes, tiers, anchors, closing sections ------------
+if [ "$TYPE" = "research-package" ]; then
+  for d in ${DELIVERABLES[@]+"${DELIVERABLES[@]}"}; do
+    problems="$(check_deliverable "$d")"
+    if [ -n "$problems" ]; then
+      fail "$(rel "$d") fails the evidence and structure checks:"
+      printf '%s\n' "$problems" | head -15 | sed 's/^/        /' >&2
+      n="$(printf '%s\n' "$problems" | wc -l)"
+      [ "$n" -gt 15 ] && echo "        ... and $((n - 15)) more" >&2
+    else pass; fi
+  done
 fi
 
 # ---- digest --------------------------------------------------------------------------------
