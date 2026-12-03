@@ -15,10 +15,14 @@
   - <!-- comments --> = guidance. DELETE them all before shipping.
   - *(required)* slots must be filled. *(optional)* slots: keep only if they
     earn their place; delete the whole line otherwise.
-  - SOURCING: attach a footnote [^slug] to every origin / attribution /
-    definition / statistic. If no credible source exists, write [NEEDS SOURCE]
-    and mark the claim uncertain — never invent an attribution. Preserve any
-    low-confidence signal from the research rather than laundering it.
+  - EVIDENCE: a sourced claim carries a footnote [^slug] and no tag; the
+    footnote opens **First-party** or **Third-party**. A claim established
+    by running something carries [verified locally: experiments/<name>].
+    Reasoning without a source goes in a blockquote that opens "> **Inference",
+    never mixed into a sourced paragraph. A claim from the model alone
+    carries [model knowledge]. If a dossier claim lost its source, write
+    [NEEDS SOURCE] — never invent an attribution. Preserve any low-confidence
+    signal from the research rather than laundering it.
   - SCOPE: the chrome (ToC, intro, references, checklist) is TEMPLATED. The
     NUMBER and selection of content items is DISCOVERY-DRIVEN — add as many as
     the research surfaced; do not pad, do not duplicate.
@@ -47,11 +51,13 @@
 - [Findings](#findings)
 - [At-a-glance comparison](#at-a-glance-comparison)   <!-- optional: keep if items are comparable -->
 - [Synthesis](#synthesis)                              <!-- optional: recommendation / takeaways -->
+- [What this could not establish](#what-this-could-not-establish)
+- [What was cut](#what-was-cut)
 - [References](#references)
 
 ## Introduction
 <!-- What this document is · who it's for · how to read it · scope (what's in/out).
-     Write TO the reader in the voice the spec asked for. 2–4 short paragraphs. -->
+     Write TO the reader in the voice the spec asked for, and keep it short. -->
 
 [Introduction.]
 
@@ -61,7 +67,7 @@
      ONLY if it genuinely aids understanding (mindmap for a taxonomy, flowchart
      for a process, timeline for history). Delete if it doesn't earn its place. -->
 
-[1–2 paragraphs, optional diagram.]
+[Orientation, optional diagram.]
 
 ## Findings
 
@@ -73,7 +79,7 @@
 ### [Item name]
 <!-- canonical name; this heading is the ToC anchor target -->
 
-- **What it is** *(required)*: [2–4 plain sentences.]
+- **What it is** *(required)*: [plain sentences.]
 - **Why it matters / when it applies** *(required)*: [concrete situations.]
 - **Evidence / provenance** *(required)*: [key facts, origin, who/what backs this.][^slug]
 - **Caveats / limits** *(required)*: [where it fails, costs, open questions, confidence level.]
@@ -100,14 +106,33 @@
 
 [Synthesis / recommendation.]
 
+> **Inference — no source.** [Reasoning that no source states, written as its
+> own block. Say what it reasons from and why that holds.]
+
+## What this could not establish
+<!-- REQUIRED. Every question the research looked into and could not settle, and
+     every absence it found ("no source documents X"). Never empty: an honest
+     list here is what makes the rest trustworthy. -->
+
+[Open questions and absences.]
+
+## What was cut
+<!-- REQUIRED. Every dossier finding that did not make the document, one line
+     each, with the reason. No silent curation. -->
+
+[Cut findings.]
+
 ## References
 <!--
   Consolidated source list. Footnote definitions live here; they render inline
   where their [^slug] markers appear above.
-  Every footnote MUST contain at minimum: source title + URL.
+  Every footnote opens **First-party** (the subject's own material: docs, code,
+  release notes, maintainer statements) or **Third-party**, optionally
+  qualified (independent, vendor-adjacent, self-reporting), then at minimum
+  source title + URL.
 -->
 
-[^slug]: [Source Title]. [URL].
+[^slug]: **First-party.** [Source Title](URL), [date].
 
 ---
 
@@ -122,7 +147,11 @@
 - [ ] Every content item has all *(required)* fields filled.
 - [ ] Every core question from the brief is actually answered somewhere in the document.
 - [ ] Every origin / attribution / statistic carries a footnote (title + URL); a consolidated references section exists.
-- [ ] No invented attributions; anything unsourced is marked [NEEDS SOURCE] or flagged uncertain.
+- [ ] Every footnote opens **First-party** or **Third-party**. *(research-gate checks this)*
+- [ ] Reasoning without a source sits only in `> **Inference` blocks; no block mixes sourced and reasoned claims.
+- [ ] Nothing in the document contradicts reports/verification-notes.md.
+- [ ] No invented attributions; anything unsourced is marked [NEEDS SOURCE], [model knowledge] or flagged uncertain.
+- [ ] "What this could not establish" is present and not empty; "What was cut" lists every dropped finding. *(research-gate checks both are present)*
 - [ ] Any required diagrams/tables present, and each earns its place (no decoration).
 - [ ] Real breadth and no padding/duplicates; scope boundaries from the brief respected.
 - [ ] Prose reads in the voice the spec asked for.

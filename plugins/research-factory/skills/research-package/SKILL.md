@@ -385,18 +385,33 @@ and run the whole gate again. Two traps:
   resolving does not catch prose pointing at the wrong place. Grep for every numbered reference,
   and fix the section count wherever the package states it.
 
-## Evidence markers
+## Evidence
 
-Every load-bearing claim in the deliverable carries one of these, inline and greppable:
+Every load-bearing claim says where it came from. In a dossier, the engine tags each claim with one
+tier; in the deliverable, only the exceptions show, because a tag on every sourced sentence makes a
+document unreadable and tells the reader nothing the footnote marker beside it doesn't.
+
+| In the dossier | In the deliverable |
+| --- | --- |
+| `[DOCUMENTED]`, first-party | a footnote whose definition opens `**First-party**`; no tag in the text |
+| `[OBSERVED]`, third-party or real use | a footnote whose definition opens `**Third-party**`, optionally qualified (independent, vendor-adjacent, self-reporting); no tag |
+| `[OBSERVED — absence]`, searched and not found | said plainly in the text, and listed under *What this could not establish* |
+| `[EXTRAPOLATED]`, reasoned | a blockquote opening `> **Inference`, naming what it reasons from; the tag may stay inside that block and nowhere else |
+
+Two markers stay visible wherever they apply:
 
 | Marker | Means | Obligation |
 | --- | --- | --- |
-| a link or footnote | sourced | the link resolves and says what it is |
 | `[verified locally: experiments/<name>]` | established by running something | the reproduction exists, with versions pinned |
 | `[model knowledge]` | asserted from the model, unverified | say so plainly; never dress it as sourced |
 
-An unverified claim that is labelled unverified is useful. An unverified claim that reads like a
-cited one is what this convention exists to prevent.
+**No block mixes tiers.** A paragraph, list item or table cell is wholly sourced or wholly reasoned;
+split a passage that needs both. An unverified claim that is labelled unverified is useful. An
+unverified claim that reads like a cited one is what this convention exists to prevent.
+
+Every deliverable ends with **What this could not establish** (never empty) and **What was cut**,
+before the references. The full convention, ready to adapt, is in the package's
+`deliverable-spec.md`.
 
 ## Experiments (optional)
 

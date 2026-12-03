@@ -24,8 +24,10 @@
   - *(required)* fields must be filled. *(optional)* fields: keep only if
     they add value; delete the whole line otherwise.
   - SOURCING: attach a footnote [^slug] to every origin / attribution /
-    definition claim. If no credible source exists, write [NEEDS SOURCE]
-    and mark the claim folk/uncertain — never invent an attribution.
+    definition claim; the footnote opens **First-party** or **Third-party**.
+    Reasoning without a source goes in a "> **Inference" blockquote. If no
+    credible source exists, write [NEEDS SOURCE] and mark the claim
+    folk/uncertain — never invent an attribution.
   - SCOPE: the chrome (ToC, intro, master table, references) and the
     per-pattern block are TEMPLATED. The selection and NUMBER of patterns
     is DISCOVERY-DRIVEN — add as many entries as the research surfaced;
@@ -52,18 +54,20 @@
 - [Introduction](#introduction)
 - [How the families fit together](#how-the-families-fit-together)
 - [The patterns](#the-patterns)
-  - [Family — ...](#family--)
+  - [Family: Adversarial](#family-adversarial)
 - [Master comparison table](#master-comparison-table)
 - [Red-team vs. steel-man](#red-team-vs-steel-man)
 - [Combining patterns into workflows](#combining-patterns-into-workflows)
 - [How to choose a pattern](#how-to-choose-a-pattern)
-- [References & further reading](#references--further-reading)
+- [What this guide could not establish](#what-this-guide-could-not-establish)
+- [What was cut](#what-was-cut)
+- [References and further reading](#references-and-further-reading)
 
 ## Introduction
 <!-- What this resource is · who it's for · how to read it. Write TO the reader,
      study-guide voice: clear and substantive, not academic-dry, not breezy. -->
 
-[2–4 short paragraphs.]
+[Introduction.]
 
 ## How the families fit together
 <!-- Brief orientation + a mind-map. Include the diagram ONLY if it earns its place. -->
@@ -102,7 +106,7 @@ mindmap
 
 <!-- ===================== /REPEATING UNIT ===================== -->
 
-<!-- Repeat the block above for every pattern. Group under "### Family — X" headings
+<!-- Repeat the block above for every pattern. Group under "### Family: X" headings
      if that aids navigation; keep the per-pattern heading at one consistent level
      so the ToC anchors resolve. -->
 
@@ -160,14 +164,29 @@ flowchart TD
   Q -->|stuck in one frame| PER[Perspective-shifting]
 ```
 
-## References & further reading
+## What this guide could not establish
+<!-- Every question the research looked into and could not settle, and every
+     absence it found ("no source documents X"). Never empty: an honest list
+     here is what makes the rest trustworthy. -->
+
+[Open questions and absences.]
+
+## What was cut
+<!-- Every dossier finding that did not make the guide, one line each, with the
+     reason. No silent curation. -->
+
+[Cut findings.]
+
+## References and further reading
 <!--
   Consolidated source list. Footnote definitions live here; they render inline
   where their [^slug] markers appear above.
-  Every footnote MUST contain at minimum: source title + URL. Chicago-style preferred.
+  Every footnote opens **First-party** (the subject's own material) or
+  **Third-party**, optionally qualified (independent, vendor-adjacent), then
+  source title + URL. Chicago-style preferred.
 -->
 
-[^slug]: [Source Title]. [URL].
+[^slug]: **Third-party**, independent. [Source Title](URL), [publication], [date].
 
 ---
 
@@ -184,6 +203,8 @@ flowchart TD
 - [ ] Master comparison table + ≥ 2 workflow pipelines + "how to choose" aid all present.
 - [ ] Every trigger phrase sits in a block-quote and is realistic to paste into Claude.
 - [ ] ≥ 1 Mermaid diagram included where it genuinely aids understanding.
-- [ ] Every cited source appears as a footnote (title + URL); a consolidated references section exists.
+- [ ] Every cited source appears as a footnote (title + URL) that opens with its source kind; a consolidated references section exists.
+- [ ] Reasoning without a source sits in `> **Inference` blocks; no block mixes sourced and reasoned claims.
+- [ ] "What this guide could not establish" is present and not empty; "What was cut" lists every dropped finding.
 - [ ] Real breadth, including patterns the reader likely doesn't know; no padding or duplicates.
 - [ ] Prose reads as an engaging study guide throughout.
