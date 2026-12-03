@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace-manifest.json",
+  "name": "research-factory",
+  "owner": {
+    "name": "Tim Jespers"
+  },
+  "description": "Turn a question into a shaped, evidenced research package inside any project.",
+  "plugins": [
+    {
+      "name": "research-factory",
+      "source": "./plugins/research-factory",
+      "description": "Scaffold, brief, assemble and gate research packages in the project you are working in. Research runs on claude.ai; Claude Code shapes the brief and assembles the result.",
+      "license": "Apache-2.0",
+      "keywords": ["research", "deep-research", "brief", "report", "evidence"]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "research-factory",
+  "description": "Scaffold, brief, assemble and gate research packages in the project you are working in. Research runs on claude.ai; Claude Code shapes the brief and assembles the result.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Tim Jespers"
+  },
+  "license": "Apache-2.0",
+  "keywords": ["research", "deep-research", "brief", "report", "evidence"]
+}
