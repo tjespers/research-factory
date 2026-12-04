@@ -441,6 +441,12 @@ sent to a research engine. Split the two before anything runs.
 | A word count in the spec or a prompt | It pads thin sections and squeezes rich ones |
 | Cutting items silently | It reads as full coverage when it isn't |
 | Reading the checklist once at briefing time | It is lost by assembly and never runs as a gate |
+| Running two prompts in parallel | The first dossier often invalidates the second prompt, which is then paid for and wasted |
+| An assumed-known block written as "this is settled" | The run stops looking past it and misses the findings an unaimed run stumbles into |
+| Discarding a run because a better-briefed re-run exists | Neither dossier is a superset of the other |
+| A census question in a research run | The engine cannot count across repositories and approximates instead |
+| A verification session that browses | It is one more research run, inheriting the errors it was meant to catch |
+| Operator notes inside the fence | They cost research tokens and read as rules for that one run |
 
 ## Bundled resources
 
@@ -448,3 +454,7 @@ sent to a research engine. Split the two before anything runs.
 - `${CLAUDE_SKILL_DIR}/assets/example-field-guide.md`: a fully adapted scaffold.
 - `${CLAUDE_SKILL_DIR}/references/example-brief.md`: a production-grade brief, the quality bar for
   Phase A.
+- `${CLAUDE_SKILL_DIR}/references/framework-deep-dive.md`: the playbook for a book-length
+  practitioner's guide to one framework or tool: how much to spend, the reader and baseline, nine
+  starting questions, a 17-chapter scaffold and a four-run split. It extends this skill; where it is
+  silent, this skill governs.
