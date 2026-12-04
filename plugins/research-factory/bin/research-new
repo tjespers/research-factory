@@ -3,11 +3,13 @@
 #
 #   research-new <research-package|digest> "<title>" [YYYY-MM-DD]
 #
-# The package lands in the project's packages folder: research/ at the root of the git
-# repository, or $RESEARCH_ROOT when set (absolute, or relative to the repository root).
-# The first time, the folder also gets a short CLAUDE.md that carries the factory's rules.
+# The package lands in the project's packages folder: research/ at the project root, or
+# $RESEARCH_ROOT when set (absolute, or relative to the project root). The project root is the
+# git repository's top level when there is one, and the current folder otherwise: the factory
+# does not need git. The first time, the folder also gets a short CLAUDE.md that carries the
+# factory's rules.
 #
-# Needs bash, git and coreutils. No other dependencies.
+# Needs bash and coreutils, and uses git only to find the project root.
 
 set -euo pipefail
 
@@ -41,19 +43,12 @@ if ! [[ "$DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
 fi
 
 # ---- where the packages live ---------------------------------------------------------------
-if ! REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-  if [ -z "${RESEARCH_ROOT:-}" ] || [ "${RESEARCH_ROOT#/}" = "$RESEARCH_ROOT" ]; then
-    echo "error: not inside a git repository. Run this from the project, or set RESEARCH_ROOT" >&2
-    echo "       to an absolute path." >&2
-    exit 1
-  fi
-  REPO_ROOT=""
-fi
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
 ROOT_SETTING="${RESEARCH_ROOT:-research}"
 case "$ROOT_SETTING" in
   /*) PACKAGES="$ROOT_SETTING" ;;
-  *)  PACKAGES="${REPO_ROOT}/${ROOT_SETTING}" ;;
+  *)  PACKAGES="${PROJECT_ROOT}/${ROOT_SETTING}" ;;
 esac
 
 # ---- the slug ------------------------------------------------------------------------------
@@ -105,8 +100,8 @@ done < <(find "$DEST" -type f -name '*.md' -print0)
 
 # ---- report --------------------------------------------------------------------------------
 SHOWN="$DEST"
-if [ -n "$REPO_ROOT" ] && [ "${DEST#"$REPO_ROOT"/}" != "$DEST" ]; then
-  SHOWN="${DEST#"$REPO_ROOT"/}"
+if [ "${DEST#"$PROJECT_ROOT"/}" != "$DEST" ]; then
+  SHOWN="${DEST#"$PROJECT_ROOT"/}"
 fi
 
 echo "Created ${SHOWN}/ (${TYPE})"

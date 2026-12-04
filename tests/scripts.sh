@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Exercise research-new and research-gate in a throwaway repo with an empty HOME, so nothing on
-# this machine (user skills, settings, memory) can make them pass by accident.
+# Exercise research-new and research-gate in a throwaway repo, and in a plain folder outside git,
+# with an empty HOME, so nothing on this machine (user skills, settings, memory) can make them pass
+# by accident.
 #
 #   tests/scripts.sh          VERBOSE=1 shows what each case printed
 #
@@ -42,7 +43,8 @@ PKG="research/${D}-vector-db-landscape-pricing-2026"
 DIG="research/${D}-attention-is-all-you-need"
 
 # ---- research-new --------------------------------------------------------------------------
-expect 1 "refuses outside a git repo"        bash -c "cd '${WORK}' && research-new digest x"
+expect 0 "scaffolds outside git, in the current folder" bash -c "mkdir -p '${WORK}/plain' && cd '${WORK}/plain' && research-new digest plain '$D' && test -f '${WORK}/plain/research/${D}-plain/README.md'"
+expect 1 "gates by slug outside git"         bash -c "cd '${WORK}/plain' && research-gate '${D}-plain'"
 expect 0 "scaffolds a research-package"      research-new research-package 'Vector DB: landscape & pricing | 2026' "$D"
 expect 0 "scaffolds a digest"                research-new digest "Attention is all you need" "$D"
 expect 1 "refuses an existing folder"        research-new digest "Attention is all you need" "$D"

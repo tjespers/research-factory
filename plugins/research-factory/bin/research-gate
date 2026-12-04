@@ -3,7 +3,8 @@
 #
 #   research-gate <package-folder | slug>
 #
-# A slug is looked up in the packages folder (research/ at the git root, or $RESEARCH_ROOT).
+# A slug is looked up in the packages folder: research/ at the project root (the git top level,
+# or the current folder outside git), or $RESEARCH_ROOT.
 # Exit 0 when every check passes, 1 when any fails, 2 on usage errors.
 #
 # What it refuses, and why:
@@ -27,7 +28,7 @@
 # What it cannot check: whether each core question is answered well. The checklist item that says
 # so has to be ticked by whoever ran the checklist; this script checks that it was.
 #
-# Needs bash, git, grep, sed and awk. No other dependencies.
+# Needs bash, grep, sed, awk and sort, and uses git only to find the project root.
 
 set -euo pipefail
 
@@ -38,12 +39,11 @@ ARG="${1%/}"
 if [ -d "$ARG" ]; then
   PKG="$(cd "$ARG" && pwd)"
 else
-  REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   ROOT_SETTING="${RESEARCH_ROOT:-research}"
   case "$ROOT_SETTING" in
     /*) PACKAGES="$ROOT_SETTING" ;;
-    *)  [ -n "$REPO_ROOT" ] || { echo "error: no folder '$ARG', and not inside a git repository" >&2; exit 2; }
-        PACKAGES="${REPO_ROOT}/${ROOT_SETTING}" ;;
+    *)  PACKAGES="${PROJECT_ROOT}/${ROOT_SETTING}" ;;
   esac
   PKG="${PACKAGES}/$(basename "$ARG")"
   [ -d "$PKG" ] || { echo "error: no package folder '$ARG' (looked in ${PACKAGES}/)" >&2; exit 2; }

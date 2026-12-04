@@ -24,8 +24,8 @@ brief, no spec, and no research run. It is usually one session.
 research-new digest "attention is all you need"
 ```
 
-It writes to `research/` at the root of the git repository, or to `$RESEARCH_ROOT`, and prints the
-folder. If `research-new` is not found, the plugin is not enabled in this session: say so.
+It writes to `research/` at the project root (the git repository's top level, or the current
+folder outside git), or to `$RESEARCH_ROOT`, and prints the folder. If `research-new` is not found, the plugin is not enabled in this session: say so.
 
 ```text
 research/YYYY-MM-DD-slug/

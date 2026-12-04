@@ -1,8 +1,8 @@
 # Getting started
 
 This walks through one research package in a project that has never used research-factory, from
-installing the plugin to a deliverable that passes its gate. You need Claude Code, git, bash, and
-a claude.ai account with research mode. Expect about 20 minutes of your own time, plus however long
+installing the plugin to a deliverable that passes its gate. You need Claude Code, bash, and a
+claude.ai account with research mode. Expect about 20 minutes of your own time, plus however long
 the research run takes on claude.ai.
 
 ## 1. Add the marketplace and install the plugin
@@ -113,11 +113,11 @@ research-new digest "attention is all you need"
 
 Sources go in `sources/links.md`, the explainer in `reports/digest.md`, and the same gate applies.
 
-## Committing
+## Keeping packages
 
-Packages are ordinary files in your repository. Commit them the way your repository commits. The
-factory has no commit conventions of its own. One habit is worth keeping anyway: commit the dossier
-as soon as it lands, before assembly, because it is the research run you paid for.
+Packages are ordinary files, and the factory does not need git. Keep them the way the project keeps
+everything else. The one thing the factory asks is order: each dossier is saved verbatim before any
+work is done on it, because it is the research run you paid for.
 
 ## Troubleshooting
 
@@ -125,5 +125,6 @@ as soon as it lands, before assembly, because it is the research run you paid fo
   then start a new session.
 - **Claude doesn't follow the rules in a package**: it loads `research/CLAUDE.md` the first time it
   touches a file in that folder. Ask it to load the `research-package` skill.
-- **Not inside a git repository**: `research-new` places packages relative to the git root. Run it
-  from inside the project, or set `RESEARCH_ROOT` to an absolute path.
+- **Packages landed in the wrong folder**: inside git, `research-new` uses the repository's top
+  level as the project root; outside git, it uses the current folder. Run it from the project root,
+  or set `RESEARCH_ROOT` to an absolute path.

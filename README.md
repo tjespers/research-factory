@@ -20,7 +20,8 @@ Three rules hold in every package, whatever the host repository's other conventi
    `[model knowledge]`. Nothing is done until the acceptance checklist is ticked and `research-gate`
    passes.
 
-Everything else, including how packages are committed, belongs to the host repository.
+Everything else, including whether and how packages are committed, belongs to the host project.
+The factory does not need git.
 
 ## What the plugin ships
 
@@ -28,7 +29,7 @@ Everything else, including how packages are committed, belongs to the host repos
 | --- | --- |
 | `research-package` skill | Shapes the brief and spec, writes the claude.ai prompt, assembles the dossier, runs the gate |
 | `digest` skill | Sources in, explainer out, for material that already exists |
-| `research-new` | Scaffolds a package under `research/` at the git root, or `$RESEARCH_ROOT` |
+| `research-new` | Scaffolds a package under `research/` at the project root, or `$RESEARCH_ROOT` |
 | `research-gate` | Refuses a package that is not finished |
 | templates | The research-package and digest folders, and the packages folder's `CLAUDE.md` |
 
