@@ -16,7 +16,7 @@
 #   - research-package: no dossier in reports/; no run prompt in prompts/; a brief-NNN prompt
 #     not at state: filed (or dropped), or whose output file is missing; a 0.1.0-style NNN prompt
 #     still at result: PENDING; reports/verification-notes.md neither done nor skipped; an
-#     acceptance checklist in deliverable-spec.md with an unticked box or a FAILING item.
+#     acceptance checklist in deliverable-spec.md with an unticked box or an item marked FAILING.
 #   - research-package deliverables, outside code blocks and inline code: a footnote reference
 #     with no definition or a definition never referenced; a definition that does not open
 #     **First-party** or **Third-party**; a [DOCUMENTED] or [OBSERVED...] tag left in the text; an
@@ -131,7 +131,7 @@ check_deliverable() {
         lower = tolower(plain)
         section = ""
         if (index(lower, "could not establish") > 0) { section = "cne"; cne = NR }
-        if (lower ~ /^what was cut/) cut = NR
+        if (index(lower, "what was cut") > 0) cut = NR
         incode = 0
         next
       }
@@ -318,7 +318,13 @@ if [ "$TYPE" = "research-package" ]; then
       fail "deliverable-spec.md has no '## Acceptance checklist' section; the gate has nothing to check"
     else
       unticked="$(printf '%s\n' "$section" | grep -n '^[[:space:]]*- \[ \]' || true)"
-      failing="$(printf '%s\n' "$section" | grep -n 'FAILING' || true)"
+      # FAILING counts on checklist items only, with their indented continuation lines, so prose
+      # in the section (such as the instruction that mentions FAILING) does not trip it.
+      failing="$(printf '%s\n' "$section" | awk '
+        /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/ { item = 1; if (/FAILING/) printf "%d:%s\n", NR, $0; next }
+        /^[ \t]*$/ { next }
+        /^[ \t]/ && item { if (/FAILING/) printf "%d:%s\n", NR, $0; next }
+        { item = 0 }')"
       ticked="$(printf '%s\n' "$section" | grep -c '^[[:space:]]*- \[[xX]\]' || true)"
       if [ -n "$unticked" ]; then
         fail "deliverable-spec.md acceptance checklist has unticked items; run them and tick each with evidence:"

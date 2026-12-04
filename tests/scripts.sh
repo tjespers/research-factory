@@ -114,6 +114,12 @@ cp "${PKG}/deliverable-spec.md" "${WORK}/spec.ok"
 awk '/^- \[x\] Diagrams and tables/ { print "<!-- one-line note -->"; print "- [x] Diagrams: FAILING, table 3 is decoration"; next } { print }' \
   "${WORK}/spec.ok" > "${PKG}/deliverable-spec.md"
 expect 1 "fails a FAILING checklist item"    research-gate "$PKG"
+awk '/^- \[x\] Diagrams and tables/ { print; print "  Evidence: FAILING, table 3 is decoration"; next } { print }' \
+  "${WORK}/spec.ok" > "${PKG}/deliverable-spec.md"
+expect 1 "fails FAILING on an item's next line"  research-gate "$PKG"
+awk '/^## Acceptance checklist/ { print; print ""; print "Tick every box, or flag the item FAILING with one line of evidence."; next } { print }' \
+  "${WORK}/spec.ok" > "${PKG}/deliverable-spec.md"
+expect 0 "passes FAILING in the checklist prose" research-gate "$PKG"
 sed 's/^- \[x\] Diagrams and tables/- [ ] Diagrams and tables/' "${WORK}/spec.ok" > "${PKG}/deliverable-spec.md"
 expect 1 "fails an unticked checklist item"  research-gate "$PKG"
 cp "${WORK}/spec.ok" "${PKG}/deliverable-spec.md"
@@ -137,6 +143,11 @@ guide_case "fails a link to a missing anchor"         'sed "s/^Nothing\./See [x]
 guide_case "fails a heading with & in it"             'sed "s/^## What was cut/## What was cut \& why/" "$OK" > "$G"'
 guide_case "fails an empty could-not-establish"       'grep -v "^Nobody has measured X" "$OK" > "$G"'
 guide_case "fails a missing What was cut"             'sed "s/^## What was cut/## Leftovers/" "$OK" > "$G"'
+sed -e 's/^## What this could not establish/## 11. What this could not establish/' \
+    -e 's/^## What was cut/## 12. What was cut/' -e 's/(#what-this-could-not-establish)/(#11-what-this-could-not-establish)/' \
+    -e 's/(#what-was-cut)/(#12-what-was-cut)/' "${WORK}/guide.ok" > "$G"
+expect 0 "passes numbered closing headings"  research-gate "$PKG"
+cp "${WORK}/guide.ok" "$G"
 expect 0 "passes once the guide is restored" research-gate "$PKG"
 
 B="${PKG}/prompts/brief-001-landscape.md"
