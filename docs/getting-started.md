@@ -2,8 +2,9 @@
 
 This walks through one research package in a project that has never used research-factory, from
 installing the plugin to a deliverable that passes its gate. You need Claude Code, bash, and a
-claude.ai account with research mode. Expect about 20 minutes of your own time, plus however long
-the research run takes on claude.ai.
+claude.ai account with research mode. Expect about 20 minutes of your own time to shape the
+brief, a few minutes per research run to paste and save it, and however long the runs take on
+claude.ai.
 
 ## 1. Add the marketplace and install the plugin
 
@@ -54,53 +55,65 @@ The `research-package` skill picks it up. Or open the package yourself:
 research-new research-package "data contract versioning"
 ```
 
-It creates `research/YYYY-MM-DD-data-contract-versioning/` at the root of the repository. The
-first time, it also writes `research/CLAUDE.md`, which carries the factory's rules into any session
+It creates `research/YYYY-MM-DD-data-contract-versioning/` at the project root (the repository's
+top level, or the current folder outside git). The first time, it also writes `research/CLAUDE.md`, which carries the factory's rules into any session
 that touches that folder, without changing your repository's own `CLAUDE.md`.
 
-Want the packages somewhere else? Set `RESEARCH_ROOT`, either relative to the repository root
+Want the packages somewhere else? Set `RESEARCH_ROOT`, either relative to the project root
 (`RESEARCH_ROOT=docs/research`) or as an absolute path.
 
-## 3. Shape the brief and the spec (you and Claude, about 15 minutes)
+## 3. Shape the brief, the spec and the run plan (you and Claude, about 20 minutes)
 
 Claude interviews you and fills four files:
 
 - `README.md`: what this is, why you asked, goals, and non-goals. Non-goals age better than goals.
-- `research-brief.md`: what to find out. Mission, scope, numbered core questions, the verification
-  bar. It holds no layout instructions.
-- `deliverable-spec.md`: how the result must look. A scaffold and an acceptance checklist, which
-  becomes the gate.
-- `handover.md`: the decisions, so a fresh session can resume.
+- `research-brief.md`: what to find out. Mission, reader, scope, numbered core questions, the
+  verification bar, three standing guards, and the run plan: which questions go in which run, ground
+  truth first. A narrow question needs one run. It holds no layout instructions.
+- `deliverable-spec.md`: how the result must look. A scaffold, the evidence convention, and an
+  acceptance checklist, which becomes the gate.
+- `handover.md`: the decisions and a run ledger, so a fresh session can resume.
 
 Push back if the brief is vague. It is the single biggest lever on what comes back.
 
-## 4. Run the research on claude.ai (you, while it runs)
+## 4. Run the research on claude.ai, one run at a time (you, while it runs)
 
-Claude writes a self-contained prompt to `prompts/001-<what>.md` and stops. It does not run the
+Claude writes a self-contained prompt per run to `prompts/brief-NNN-<slug>.md`. It does not run the
 research itself: a research sweep from Claude Code costs far more than the same run in claude.ai.
+For each run, in order:
 
 1. Open claude.ai, turn on research mode, and paste the fenced prompt.
-2. When it finishes, paste the full result into `reports/dossier.md` without editing it.
-3. Tell Claude it's there.
+2. When it finishes, save the full result to the file the prompt names
+   (`reports/dossier-NNN-<slug>.md`) without editing it, and tell Claude it's there.
+3. Claude reads it and rewrites the remaining prompts with what it established. Only then run the
+   next one.
 
-The dossier is evidence. Keep it out of any formatter or linter your repository runs on Markdown.
+Runs are never parallel: the first result often changes what the second should ask. The dossiers are
+evidence, so keep them out of any formatter or linter your project runs on Markdown.
 
-## 5. Assemble and gate (Claude, in a fresh session if you like)
+## 5. Verify, assemble and gate (Claude, in fresh sessions)
 
-Claude reads the handover, brief, spec and dossier, and fills the spec's scaffold into
-`reports/<name>.md`. Every load-bearing claim gets an evidence marker: a link, `[verified locally:
-experiments/<name>]`, or `[model knowledge]`.
+Claude writes two session prompts to `prompts/`, each for a fresh Claude Code session:
 
-Then it runs the acceptance checklist, ticks each box in `deliverable-spec.md` with evidence, flips
-the deliverable from `status: draft` to `status: final`, and runs:
+1. **Verification** settles the facts the deliverable leans on from source (clones, `gh`, small
+   experiments), with no web browsing, and writes `reports/verification-notes.md`. That file
+   outranks every dossier. A small package can skip it on purpose.
+2. **Assembly** starts in plan mode, maps every section of the spec to its evidence, then writes the
+   deliverable to `reports/<name>.md`. Sourced claims carry footnotes that say whether the source is
+   first-party or third-party; reasoning sits in `> **Inference` blocks; what could not be
+   established and what was cut each get their own section.
+
+Then Claude runs the acceptance checklist, ticks each box in `deliverable-spec.md` with evidence,
+flips the deliverable from `status: draft` to `status: final`, and runs:
 
 ```bash
 research-gate research/YYYY-MM-DD-data-contract-versioning
 ```
 
-The gate refuses leftover template text, a deliverable still at draft, a missing dossier, a prompt
-still marked `PENDING`, and any unticked or FAILING checklist item. When it passes, the package is
-done.
+The gate refuses leftover template text, a deliverable still at draft, a run prompt not yet filed,
+verification notes still pending, any unticked or FAILING checklist item, and a deliverable with
+broken footnotes or anchors, loose evidence tags, or a missing closing section. When it passes, the
+package is done.
 
 ## A digest instead
 
