@@ -10,12 +10,13 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BIN="${HERE}/plugins/research-factory/bin"
+PLUGIN="${HERE}/plugins/research-factory"
+SCRIPTS="${PLUGIN}/scripts"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 export HOME="${WORK}/home"
-export PATH="${BIN}:${PATH}"
+export PATH="${SCRIPTS}:${PATH}"   # for these tests only; the skills call the scripts by full path
 unset RESEARCH_ROOT
 mkdir -p "$HOME" "${WORK}/repo"
 cd "${WORK}/repo" && git init -q -b main
@@ -38,12 +39,18 @@ contains() { # contains <label> <file> <fixed-string>
   else FAILED=$((FAILED + 1)); echo "FAIL  $1 ('$3' not in $2)"; fi
 }
 
+# ---- plugin layout -------------------------------------------------------------------------
+expect 0 "ships no top-level bin/ (claude.ai refuses one)" test ! -e "${PLUGIN}/bin"
+expect 1 "calls no script by bare name"      grep -rnE '(^|`)research-(new|gate) ' "${PLUGIN}/skills" "${PLUGIN}/templates"
+expect 1 "names CLAUDE_PLUGIN_ROOT only in SKILL.md" bash -c "grep -rl CLAUDE_PLUGIN_ROOT '${PLUGIN}' | grep -v '/SKILL\.md\$'"
+
 D=2026-12-03
 PKG="research/${D}-vector-db-landscape-pricing-2026"
 DIG="research/${D}-attention-is-all-you-need"
 
 # ---- research-new --------------------------------------------------------------------------
 expect 0 "scaffolds outside git, in the current folder" bash -c "mkdir -p '${WORK}/plain' && cd '${WORK}/plain' && research-new digest plain '$D' && test -f '${WORK}/plain/research/${D}-plain/README.md'"
+expect 0 "runs by full path, off the PATH"   bash -c "mkdir -p '${WORK}/offpath' && cd '${WORK}/offpath' && PATH=/usr/bin:/bin '${SCRIPTS}/research-new' digest offpath '$D' && test -f '${WORK}/offpath/research/${D}-offpath/README.md'"
 expect 1 "gates by slug outside git"         bash -c "cd '${WORK}/plain' && research-gate '${D}-plain'"
 expect 0 "scaffolds a research-package"      research-new research-package 'Vector DB: landscape & pricing | 2026' "$D"
 expect 0 "scaffolds a digest"                research-new digest "Attention is all you need" "$D"

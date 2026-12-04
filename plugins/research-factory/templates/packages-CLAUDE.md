@@ -21,10 +21,12 @@ Rules that hold in every package, whatever this repository's other conventions a
 3. **Every load-bearing claim carries its evidence**: a footnote that says whether its source is
    first-party or third-party, an `> **Inference` block for reasoning, `[verified locally:
    experiments/<name>]`, or `[model knowledge]`. Nothing ships until the acceptance checklist is
-   ticked and `research-gate <folder>` passes.
+   ticked and the plugin's `research-gate` script passes on the package. The skill's gate step
+   gives the command.
 4. **No numeric length targets.** Specify coverage and let the length follow.
 
 `reports/dossier*.md` is research output filed verbatim. It is evidence: do not reformat it.
 `reports/verification-notes.md`, where present, outranks every dossier.
 
-New package: `research-new research-package "<title>"` or `research-new digest "<title>"`.
+New package: load the `research-package` or `digest` skill. It creates the folder with the
+plugin's `research-new` script.

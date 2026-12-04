@@ -20,12 +20,14 @@ brief, no spec, and no research run. It is usually one session.
 
 ## Create it
 
+Call the plugin's scaffolder by the full path shown, since its scripts are not on the PATH:
+
 ```bash
-research-new digest "attention is all you need"
+"${CLAUDE_PLUGIN_ROOT}/scripts/research-new" digest "attention is all you need"
 ```
 
 It writes to `research/` at the project root (the git repository's top level, or the current
-folder outside git), or to `$RESEARCH_ROOT`, and prints the folder. If `research-new` is not found, the plugin is not enabled in this session: say so.
+folder outside git), or to `$RESEARCH_ROOT`, and prints the folder. If the shell cannot find the script, the plugin is not loaded properly in this session: say so.
 
 ```text
 research/YYYY-MM-DD-slug/
@@ -56,9 +58,9 @@ No numeric length targets: cover what the material needs and stop.
 
 1. Strip every guidance comment from `reports/digest.md`.
 2. Flip its frontmatter from `status: draft` to `status: final`.
-3. Run `research-gate <package-folder>`. It refuses leftover `{{placeholders}}` or `<!--` guidance and
+3. Run `"${CLAUDE_PLUGIN_ROOT}/scripts/research-gate" <package-folder>`. It refuses leftover `{{placeholders}}` or `<!--` guidance and
    a digest still at `draft`. Fix what it names and run it again.
 4. Set `status: done` in the README.
 
 If the digest grows teeth and becomes a real research question, open a research package with
-`research-new research-package "<title>"` and link the two folders from their READMEs.
+`"${CLAUDE_PLUGIN_ROOT}/scripts/research-new" research-package "<title>"` and link the two folders from their READMEs.

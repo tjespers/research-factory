@@ -73,7 +73,8 @@ status: seed
    every dossier in full, puts the coverage map into *Question-to-section map* above, and only then
    writes the deliverable to `reports/`, section by section, starting at `status: draft`.
 3. **Gate**: the acceptance checklist in `deliverable-spec.md`, ticked with evidence, then
-   `research-gate <this folder>` until it passes.
+   the plugin's `research-gate` on this folder until it passes (the research-package skill's
+   Phase D gives the command).
 
 ## Gate result
 

@@ -63,16 +63,17 @@ project keeps them (git, a synced drive, nothing) is the project's business.
 
 ## The package
 
-Create it with the plugin's scaffolder, which is on the PATH while the plugin is enabled:
+Create it with the plugin's scaffolder. Call it by the full path shown, since the plugin's scripts
+are not on the PATH:
 
 ```bash
-research-new research-package "vector database landscape"
+"${CLAUDE_PLUGIN_ROOT}/scripts/research-new" research-package "vector database landscape"
 ```
 
 It writes to `research/` at the project root (the git repository's top level, or the current
 folder outside git), or to `$RESEARCH_ROOT` when that is set, and prints the folder it made. The first time, it also writes a short `CLAUDE.md` into that
-folder so later sessions pick up these rules. If `research-new` is not found, the plugin is not
-enabled in this session: say so rather than recreating the files by hand.
+folder so later sessions pick up these rules. If the shell cannot find the script, the plugin is
+not loaded properly in this session: say so rather than recreating the files by hand.
 
 ```text
 research/YYYY-MM-DD-slug/
@@ -363,7 +364,7 @@ The checklist is a gate you run as the last action, not context you read once at
 3. Strip the checklist and every guidance comment from the deliverable.
 4. Flip the deliverable's frontmatter to `status: final`. This is deliberate: a fluent, complete-
    looking draft is the likelier way to ship something unfinished.
-5. Run `research-gate <package-folder>`. It refuses what a script can see: leftover
+5. Run `"${CLAUDE_PLUGIN_ROOT}/scripts/research-gate" <package-folder>`. It refuses what a script can see: leftover
    `{{placeholders}}` or `<!--` guidance, a deliverable still at `draft`, a missing dossier, a run
    prompt that is not filed, verification notes still pending, an acceptance checklist with
    unticked or FAILING items, and in the deliverable: footnotes without a definition or a source

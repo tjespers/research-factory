@@ -32,27 +32,33 @@ claude plugin install research-factory@research-factory --scope project
 
 A project-scope install records the plugin for collaborators, but each of them still runs the
 install command once. Start a new session (or run `/reload-plugins`) after installing, so the
-skills load and `research-new` and `research-gate` are on the PATH.
+skills load.
+
+The plugin's two scripts, `research-new` and `research-gate`, are not on your PATH. The skills call
+them by their full path inside the plugin. To run one yourself from a terminal, use its path in your
+checkout of this repository, as the examples below do.
 
 **Following updates or holding a version** is your choice too. A marketplace you add yourself does
 not auto-update unless you turn it on under `/plugin` → Marketplaces. The plugin declares a
 `version`, so you stay on the version you installed until that changes. See the Claude Code docs on
 [keeping plugins updated](https://code.claude.com/docs/en/plugins/install.md#keep-plugins-updated).
 
-**Cloud sessions** (Claude Code on the web) are not supported yet. They see neither user-scope
+**Cloud sessions** (Claude Code on the web) have not been tried yet. They see neither user-scope
 plugins nor marketplaces declared in a repository, and get plugins only through your claude.ai
 account ([docs](https://code.claude.com/docs/en/cloud-environments.md#what-carries-over-from-your-setup)).
-That route refuses this plugin: "claude.ai and Cowork don't install a plugin that has a top-level
-`bin/` directory" ([docs](https://code.claude.com/docs/en/plugins/components)), and
-`research-new` and `research-gate` live in `bin/`.
+That route refuses a plugin with files in a top-level `bin/` directory
+([docs](https://code.claude.com/docs/en/plugins/components)). Up to 0.2.0 this plugin kept its
+scripts there; since 0.2.1 they live in `scripts/`, and `claude plugin validate --strict`, which
+checks for this from Claude Code 2.1.336, passes. Whether the plugin then installs and runs in a
+cloud session has not been observed.
 
 ## 2. Open a package
 
 Tell Claude what you want to find out ("I want to research how teams version their data contracts").
-The `research-package` skill picks it up. Or open the package yourself:
+The `research-package` skill picks it up. Or open the package yourself from a terminal:
 
 ```bash
-research-new research-package "data contract versioning"
+/path/to/research-factory/plugins/research-factory/scripts/research-new research-package "data contract versioning"
 ```
 
 It creates `research/YYYY-MM-DD-data-contract-versioning/` at the project root (the repository's
@@ -104,10 +110,11 @@ Claude writes two session prompts to `prompts/`, each for a fresh Claude Code se
    established and what was cut each get their own section.
 
 Then Claude runs the acceptance checklist, ticks each box in `deliverable-spec.md` with evidence,
-flips the deliverable from `status: draft` to `status: final`, and runs:
+flips the deliverable from `status: draft` to `status: final`, and runs the gate. To run it
+yourself:
 
 ```bash
-research-gate research/YYYY-MM-DD-data-contract-versioning
+/path/to/research-factory/plugins/research-factory/scripts/research-gate research/YYYY-MM-DD-data-contract-versioning
 ```
 
 The gate refuses leftover template text, a deliverable still at draft, a run prompt not yet filed,
@@ -118,10 +125,11 @@ package is done.
 ## A digest instead
 
 When the material already exists (a paper, a video, a docs page) and the job is to understand it,
-use a digest. There is no brief, spec or research run:
+use a digest. There is no brief, spec or research run. Ask Claude for one, which loads the
+`digest` skill, or open it yourself:
 
 ```bash
-research-new digest "attention is all you need"
+/path/to/research-factory/plugins/research-factory/scripts/research-new digest "attention is all you need"
 ```
 
 Sources go in `sources/links.md`, the explainer in `reports/digest.md`, and the same gate applies.
@@ -134,8 +142,10 @@ work is done on it, because it is the research run you paid for.
 
 ## Troubleshooting
 
-- **`research-new: command not found`**: the plugin is not enabled in this session. Check `/plugin`,
-  then start a new session.
+- **Claude says it cannot find the `research-new` script**: the plugin is not loaded properly in
+  this session. Check `/plugin`, then start a new session.
+- **`research-new: command not found` in a terminal**: expected since 0.2.1, which took the scripts
+  off the PATH. Run them by their path, as in step 2.
 - **Claude doesn't follow the rules in a package**: it loads `research/CLAUDE.md` the first time it
   touches a file in that folder. Ask it to load the `research-package` skill.
 - **Packages landed in the wrong folder**: inside git, `research-new` uses the repository's top

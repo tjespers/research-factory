@@ -30,9 +30,12 @@ The factory does not need git.
 | --- | --- |
 | `research-package` skill | Shapes the brief, spec and run plan, writes the claude.ai prompts and folds each result forward, verifies from source, assembles, runs the gate |
 | `digest` skill | Sources in, explainer out, for material that already exists |
-| `research-new` | Scaffolds a package under `research/` at the project root, or `$RESEARCH_ROOT` |
-| `research-gate` | Refuses a package that is not finished |
+| `research-new` script | Scaffolds a package under `research/` at the project root, or `$RESEARCH_ROOT` |
+| `research-gate` script | Refuses a package that is not finished |
 | templates | The research-package and digest folders, and the packages folder's `CLAUDE.md` |
+
+The skills call the two scripts by their path inside the plugin. They are not on the PATH, because
+claude.ai refuses a plugin that ships files in a top-level `bin/`.
 
 A host project gets one folder: its `CLAUDE.md` and the packages. No hooks, no config, no index.
 
@@ -45,7 +48,7 @@ plugins/research-factory/
   skills/research-package/          SKILL.md, a scaffold, a worked spec, a worked brief, and the
                                     framework deep-dive playbook
   skills/digest/                    SKILL.md
-  bin/                              research-new, research-gate (on the PATH while enabled)
+  scripts/                          research-new, research-gate (the skills call them by path)
   templates/                        what research-new copies
 docs/getting-started.md             from install to a gated package
 tests/scripts.sh                    the scripts' test suite

@@ -18,7 +18,7 @@ usage() {
   exit 2
 }
 
-# The plugin's own root, resolved from this script so it works however bin/ got on the PATH.
+# The plugin's own root, resolved from this script so it works wherever the plugin is installed.
 SELF="${BASH_SOURCE[0]}"
 while [ -L "$SELF" ]; do
   LINK="$(readlink "$SELF")"

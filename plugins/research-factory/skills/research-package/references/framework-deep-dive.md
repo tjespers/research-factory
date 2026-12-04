@@ -27,9 +27,8 @@ narrow research run answers curiosity at a fraction of the cost.
 
 ## Phase A: scaffold and shape
 
-```bash
-research-new research-package "<framework> practitioners guide"
-```
+Open the package with the scaffolder, as the skill's *The package* section shows, titled
+`<framework> practitioners guide`.
 
 Fill `README.md` first: the ask, the goals, and especially the non-goals. Then `research-brief.md`,
 `deliverable-spec.md`, and the run prompts.
@@ -154,7 +153,7 @@ Write the assembly prompt after verification, and list in it the claims that mus
 
 The skill's gate applies, and `research-gate` checks the script-checkable items the deep-dives
 learned to check: footnote definitions and their source kind, loose tier tags, anchors, and the two
-closing sections. Run it yourself: a subagent's measurement of its own work is not verification.
+closing sections. Run it yourself, with the command in the skill's Phase D: a subagent's measurement of its own work is not verification.
 
 ## Closing out
 
