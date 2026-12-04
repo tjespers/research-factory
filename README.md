@@ -73,13 +73,15 @@ should receive. A consumer holding a version stays on it until that string chang
 
 ## Status
 
-Version 0.2.0. Not yet included: rendering. Themed PDF output (md2pdf) belongs to the factory and
+Version 0.2.1. Not yet included: rendering. Themed PDF output (md2pdf) belongs to the factory and
 is the next piece to arrive.
 
 The method was first developed in a personal learning workspace and extracted from it on
 3 December 2026. Version 0.1.0 carried the method as it stood in July; 0.2.0 adds the practice from
 August onward: sequential runs with fold-forward, standing guards in every prompt, verification from
-source before a cold assembly, the tiered evidence convention, and a gate that checks it.
+source before a cold assembly, the tiered evidence convention, and a gate that checks it. 0.2.1
+moves the scripts out of `bin/`, which claude.ai refuses, and fixes two gate checks that refused
+finished packages.
 
 ## Licence
 
